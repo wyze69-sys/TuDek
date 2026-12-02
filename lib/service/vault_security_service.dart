@@ -9,7 +9,7 @@ import '../model/vault_snapshot.dart';
 enum PasswordStrengthLevel { weak, fair, good, strong }
 
 class PasswordStrengthResult {
-  final int score; // 0..100
+  final int score;
   final PasswordStrengthLevel level;
 
   const PasswordStrengthResult(this.score, this.level);
@@ -96,7 +96,6 @@ class VaultSecurityService {
     final categoryMap = {for (final c in categories) c.id: c};
     int penalty = 0;
 
-    // 1. Reused passwords
     final byPassword = <String, List<AccountCredential>>{};
     for (final c in credentials) {
       byPassword.putIfAbsent(c.password, () => []).add(c);
@@ -111,7 +110,6 @@ class VaultSecurityService {
       ));
     }
 
-    // 2. Per-account checks: weak password, dangling/missing 2FA, stale password
     final tokenUsage = <String, List<AccountCredential>>{};
     for (final c in credentials) {
       if (estimatePasswordStrength(c.password).score < 50) {
@@ -159,7 +157,6 @@ class VaultSecurityService {
       }
     }
 
-    // 3. Shared TOTP token check
     for (final group in tokenUsage.values.where((g) => g.length >= 2)) {
       penalty += group.length * 8;
       findings.add(AuditFinding(

@@ -12,19 +12,12 @@ void main() {
   final now = DateTime.utc(2026, 10, 1);
   final categories = VaultCategory.defaultCategories();
 
-  test('Normal: generates valid password and scores strong vs weak', () {
+  test('Normal: generates password, scores strength, and audits healthy vault', () {
     final pw = service.generatePassword(length: 16, random: Random(42));
     expect(pw.length, 16);
     expect(service.estimatePasswordStrength(pw).level, PasswordStrengthLevel.strong);
     expect(service.estimatePasswordStrength('password').level, PasswordStrengthLevel.weak);
-  });
 
-  test('Invalid: rejects out-of-range password length', () {
-    expect(() => service.generatePassword(length: 7), throwsArgumentError);
-    expect(() => service.generatePassword(length: 65), throwsArgumentError);
-  });
-
-  test('Normal: healthy vault scores 100 with zero findings', () {
     final token = TotpToken(
       id: 'tok_1',
       issuer: 'CADT',
@@ -50,7 +43,10 @@ void main() {
     expect(report.ratingLabel, 'Fortress Grade');
   });
 
-  test('Invalid: detects reused, weak, missing 2FA, dangling link, and shared token', () {
+  test('Invalid: rejects bad length and detects reused, weak, missing 2FA, dangling, shared', () {
+    expect(() => service.generatePassword(length: 7), throwsArgumentError);
+    expect(() => service.generatePassword(length: 65), throwsArgumentError);
+
     final token = TotpToken(
       id: 'tok_1',
       issuer: 'GitHub',

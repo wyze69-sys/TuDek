@@ -7,7 +7,7 @@ import 'package:tudek/service/totp_service.dart';
 void main() {
   const service = TotpService();
 
-  test('Normal: decodes Base32 and matches RFC 6238 SHA1/256/512 vectors', () {
+  test('Normal: decodes Base32, generates RFC 6238 TOTP, and parses otpauth URI', () {
     expect(utf8.decode(service.decodeBase32('JBSWY3DPEE======')), 'Hello!');
 
     final t = DateTime.fromMillisecondsSinceEpoch(59 * 1000, isUtc: true);
@@ -20,9 +20,7 @@ void main() {
       algorithm: TotpAlgorithm.sha1,
     );
     expect(service.generateTotp(sha1Token, timestamp: t), '94287082');
-  });
 
-  test('Normal: parses valid otpauth://totp URI', () {
     final token = service.parseOtpAuthUri(
       'otpauth://totp/CADT:student@cadt.edu.kh?secret=JBSWY3DPEHPK3PXP&digits=6&period=30',
     );

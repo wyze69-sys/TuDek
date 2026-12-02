@@ -76,7 +76,6 @@ class TotpService {
     return periodSeconds - (seconds % periodSeconds);
   }
 
-  /// Verifies a code allowing +-1 time step for clock drift.
   bool verifyCode(TotpToken token, String code, {required DateTime timestamp}) {
     final clean = code.replaceAll(RegExp(r'\s+'), '');
     if (clean.length != token.digits) return false;
