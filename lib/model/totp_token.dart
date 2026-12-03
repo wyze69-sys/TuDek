@@ -45,7 +45,9 @@ class TotpToken {
     this.digits = 6,
     this.algorithm = TotpAlgorithm.sha1,
   }) : secretKeyBase32 = normalizeTotpSecretBase32(secretKeyBase32) {
-    if (id.trim().isEmpty || issuer.trim().isEmpty || accountName.trim().isEmpty) {
+    if (id.trim().isEmpty ||
+        issuer.trim().isEmpty ||
+        accountName.trim().isEmpty) {
       throw ArgumentError('Token id, issuer, and accountName cannot be empty.');
     }
     if (periodSeconds != 30 && periodSeconds != 60) {

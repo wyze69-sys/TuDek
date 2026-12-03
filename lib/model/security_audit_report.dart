@@ -3,8 +3,6 @@ enum AuditFindingType {
   weakPassword,
   missingCriticalTotp,
   stalePassword,
-  danglingTokenLink,
-  sharedTokenViolation,
 }
 
 enum AuditSeverity { critical, high, medium, low }
@@ -22,7 +20,9 @@ class AuditFinding {
     required this.summary,
   }) : affectedAccountTitles = List.unmodifiable(affectedAccountTitles) {
     if (this.affectedAccountTitles.isEmpty || summary.trim().isEmpty) {
-      throw ArgumentError('Audit finding needs at least one account and a summary.');
+      throw ArgumentError(
+        'Audit finding needs at least one account and a summary.',
+      );
     }
   }
 }
@@ -30,6 +30,7 @@ class AuditFinding {
 class SecurityAuditReport {
   final DateTime auditDate;
   final int totalAccountsAnalyzed;
+
   final int? overallHealthScore;
   final List<AuditFinding> findings;
 

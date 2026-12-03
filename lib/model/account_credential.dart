@@ -4,7 +4,9 @@ class AccountCredential {
   final String usernameOrEmail;
   final String password;
   final String categoryId;
+
   final String? totpTokenId;
+
   final DateTime passwordUpdatedAt;
 
   AccountCredential({
@@ -16,8 +18,12 @@ class AccountCredential {
     this.totpTokenId,
     required this.passwordUpdatedAt,
   }) {
-    if (id.trim().isEmpty || title.trim().isEmpty || usernameOrEmail.trim().isEmpty) {
-      throw ArgumentError('Credential id, title, and username cannot be empty.');
+    if (id.trim().isEmpty ||
+        title.trim().isEmpty ||
+        usernameOrEmail.trim().isEmpty) {
+      throw ArgumentError(
+        'Credential id, title, and username cannot be empty.',
+      );
     }
     if (password.isEmpty || categoryId.trim().isEmpty) {
       throw ArgumentError('Password and categoryId cannot be empty.');

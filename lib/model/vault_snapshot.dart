@@ -24,7 +24,9 @@ class VaultSnapshot {
   List<AccountCredential> get unlinkedCredentials {
     final tokenIds = tokens.map((t) => t.id).toSet();
     return credentials
-        .where((c) => c.totpTokenId == null || !tokenIds.contains(c.totpTokenId))
+        .where(
+          (c) => c.totpTokenId == null || !tokenIds.contains(c.totpTokenId),
+        )
         .toList();
   }
 }
