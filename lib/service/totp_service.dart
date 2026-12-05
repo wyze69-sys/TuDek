@@ -11,71 +11,70 @@ class TotpService {
 
   Uint8List _decodeBase32(String rawSecret) {
     final cleaned = normalizeTotpSecretBase32(rawSecret);
-    final result = Uint8List((cleaned.length * 5) ~/ 8);
-    int buffer = 0, bitsLeft = 0, index = 0;
+    final bytes = <int>[];
+    int buffer = 0;
+    int bitsLeft = 0;
 
     for (int i = 0; i < cleaned.length; i++) {
       buffer = (buffer << 5) | _base32Alphabet.indexOf(cleaned[i]);
       bitsLeft += 5;
+
       if (bitsLeft >= 8) {
         bitsLeft -= 8;
-        result[index++] = buffer >> bitsLeft;
-        buffer &= (1 << bitsLeft) - 1;
+        bytes.add((buffer >> bitsLeft) & 0xFF);
       }
     }
-    return result;
+
+    return Uint8List.fromList(bytes);
   }
 
   String _generateHotp(
     Uint8List secretBytes,
     int counter, {
-    int digits = 6,
-    TotpAlgorithm algorithm = TotpAlgorithm.sha1,
+    required int digits,
+    required TotpAlgorithm algorithm,
   }) {
-    if (secretBytes.isEmpty) {
-      throw ArgumentError('Secret bytes cannot be empty.');
-    }
-    if (counter < 0) {
-      throw ArgumentError('Counter cannot be negative.');
-    }
-    if (digits != 6 && digits != 8) {
-      throw ArgumentError('Digits must be 6 or 8.');
-    }
-
     final counterBytes = Uint8List(8);
-    int temp = counter;
+    int value = counter;
     for (int i = 7; i >= 0; i--) {
-      counterBytes[i] = temp % 256;
-      temp ~/= 256;
+      counterBytes[i] = value & 0xFF;
+      value >>= 8;
     }
 
-    final hash = switch (algorithm) {
-      TotpAlgorithm.sha1 => sha1,
-      TotpAlgorithm.sha256 => sha256,
-      TotpAlgorithm.sha512 => sha512,
-    };
+    final Hash hash;
+    switch (algorithm) {
+      case TotpAlgorithm.sha1:
+        hash = sha1;
+      case TotpAlgorithm.sha256:
+        hash = sha256;
+      case TotpAlgorithm.sha512:
+        hash = sha512;
+    }
+
     final mac = Hmac(hash, secretBytes).convert(counterBytes).bytes;
     final offset = mac.last & 0x0F;
-    final binary =
+    final code =
         ((mac[offset] & 0x7F) << 24) |
         ((mac[offset + 1] & 0xFF) << 16) |
         ((mac[offset + 2] & 0xFF) << 8) |
         (mac[offset + 3] & 0xFF);
 
-    final mod = digits == 8 ? 100000000 : 1000000;
-    return (binary % mod).toString().padLeft(digits, '0');
+    final divisor = digits == 8 ? 100000000 : 1000000;
+    return (code % divisor).toString().padLeft(digits, '0');
   }
 
   String generateTotp(TotpToken token, {required DateTime timestamp}) {
-    if (timestamp.isBefore(
-      DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-    )) {
+    final unixEpoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+    if (timestamp.isBefore(unixEpoch)) {
       throw ArgumentError('Timestamp cannot be before Unix epoch.');
     }
-    final step =
-        (timestamp.millisecondsSinceEpoch ~/ 1000) ~/ token.periodSeconds;
+
+    final unixSeconds = timestamp.millisecondsSinceEpoch ~/ 1000;
+    final step = unixSeconds ~/ token.periodSeconds;
+    final secretBytes = _decodeBase32(token.secretKeyBase32);
+
     return _generateHotp(
-      _decodeBase32(token.secretKeyBase32),
+      secretBytes,
       step,
       digits: token.digits,
       algorithm: token.algorithm,
@@ -86,39 +85,55 @@ class TotpService {
     if (periodSeconds <= 0) {
       throw ArgumentError('periodSeconds must be positive.');
     }
-    final seconds = timestamp.millisecondsSinceEpoch ~/ 1000;
-    return periodSeconds - (seconds % periodSeconds);
+
+    final unixSeconds = timestamp.millisecondsSinceEpoch ~/ 1000;
+    return periodSeconds - (unixSeconds % periodSeconds);
   }
 
   TotpToken parseOtpAuthUri(String rawUri) {
     final uri = Uri.tryParse(rawUri.trim());
-    if (uri == null ||
-        uri.scheme.toLowerCase() != 'otpauth' ||
-        uri.host.toLowerCase() != 'totp') {
+    final isTotpUri =
+        uri != null &&
+        uri.scheme.toLowerCase() == 'otpauth' &&
+        uri.host.toLowerCase() == 'totp';
+    if (!isTotpUri) {
       throw const FormatException('Expected a valid otpauth://totp/ URI.');
     }
-    final secret = uri.queryParameters['secret'];
+
+    final query = uri.queryParameters;
+    final secret = query['secret'];
     if (secret == null || secret.trim().isEmpty) {
       throw const FormatException('Missing secret parameter.');
     }
 
-    final label = uri.pathSegments.isEmpty ? '' : uri.pathSegments.single;
-    final sep = label.indexOf(':');
-    final labelIssuer = sep < 0 ? '' : label.substring(0, sep).trim();
-    final account = (sep < 0 ? label : label.substring(sep + 1)).trim();
-    final issuer = (uri.queryParameters['issuer'] ?? '').trim();
+    final rawLabel = uri.pathSegments.isEmpty ? '' : uri.pathSegments.single;
+    final colonIndex = rawLabel.indexOf(':');
+
+    String labelIssuer = '';
+    String accountName = rawLabel.trim();
+    if (colonIndex >= 0) {
+      labelIssuer = rawLabel.substring(0, colonIndex).trim();
+      accountName = rawLabel.substring(colonIndex + 1).trim();
+    }
+
+    String issuer = (query['issuer'] ?? '').trim();
+    if (issuer.isEmpty) {
+      issuer = labelIssuer;
+    }
+    if (issuer.isEmpty) {
+      issuer = 'Unknown';
+    }
+    if (accountName.isEmpty) {
+      accountName = 'account';
+    }
 
     return TotpToken(
-      issuer: issuer.isNotEmpty
-          ? issuer
-          : (labelIssuer.isNotEmpty ? labelIssuer : 'Unknown'),
-      accountName: account.isNotEmpty ? account : 'account',
+      issuer: issuer,
+      accountName: accountName,
       secretKeyBase32: secret,
-      algorithm: TotpAlgorithm.fromString(
-        uri.queryParameters['algorithm'] ?? 'SHA1',
-      ),
-      digits: int.parse(uri.queryParameters['digits'] ?? '6'),
-      periodSeconds: int.parse(uri.queryParameters['period'] ?? '30'),
+      algorithm: TotpAlgorithm.fromString(query['algorithm'] ?? 'SHA1'),
+      digits: int.parse(query['digits'] ?? '6'),
+      periodSeconds: int.parse(query['period'] ?? '30'),
     );
   }
 }

@@ -39,8 +39,12 @@ class SecurityAuditReport {
     required this.overallHealthScore,
     required List<AuditFinding> findings,
   }) : findings = List.unmodifiable(findings) {
-    if ((overallHealthScore == null) != (totalAccountsAnalyzed == 0)) {
-      throw ArgumentError('Only an empty vault has a null health score.');
+    final isEmpty = totalAccountsAnalyzed == 0;
+    if (isEmpty && overallHealthScore != null) {
+      throw ArgumentError('An empty vault must have a null health score.');
+    }
+    if (!isEmpty && overallHealthScore == null) {
+      throw ArgumentError('A non-empty vault must have a health score.');
     }
   }
 

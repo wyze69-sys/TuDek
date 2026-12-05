@@ -3,8 +3,6 @@ enum TotpAlgorithm {
   sha256,
   sha512;
 
-  String get label => name.toUpperCase();
-
   static TotpAlgorithm fromString(String raw) {
     switch (raw.trim().toUpperCase().replaceAll('-', '')) {
       case 'SHA1':

@@ -7,20 +7,39 @@ class Vault {
 
   bool get isEmpty => accounts.isEmpty;
 
-  Account? findById(String id) => accounts.where((a) => a.id == id).firstOrNull;
-
-  List<Account> search(String query) {
-    final q = query.trim().toLowerCase();
-    if (q.isEmpty) return accounts;
-    return accounts
-        .where(
-          (a) =>
-              a.title.toLowerCase().contains(q) ||
-              a.usernameOrEmail.toLowerCase().contains(q),
-        )
-        .toList();
+  Account? findById(String id) {
+    for (final account in accounts) {
+      if (account.id == id) {
+        return account;
+      }
+    }
+    return null;
   }
 
-  List<Account> get accountsWithout2FA =>
-      accounts.where((a) => !a.has2FA).toList();
+  List<Account> search(String query) {
+    final keyword = query.trim().toLowerCase();
+    if (keyword.isEmpty) {
+      return accounts;
+    }
+
+    final matches = <Account>[];
+    for (final account in accounts) {
+      final inTitle = account.title.toLowerCase().contains(keyword);
+      final inUser = account.usernameOrEmail.toLowerCase().contains(keyword);
+      if (inTitle || inUser) {
+        matches.add(account);
+      }
+    }
+    return matches;
+  }
+
+  List<Account> get accountsWithout2FA {
+    final result = <Account>[];
+    for (final account in accounts) {
+      if (!account.has2FA) {
+        result.add(account);
+      }
+    }
+    return result;
+  }
 }

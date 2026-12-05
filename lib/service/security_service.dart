@@ -15,6 +15,12 @@ class PasswordStrengthResult {
 
 class SecurityService {
   static const int staleDays = 180;
+  static const int weakScoreThreshold = 50;
+  static const int reusedPasswordPenalty = 16;
+  static const int weakPasswordPenalty = 15;
+  static const int missingTotpPenalty = 8;
+  static const int stalePasswordPenalty = 4;
+
   static const _weakWords = {
     'password',
     '123456',
@@ -35,18 +41,27 @@ class SecurityService {
     if (length < 8 || length > 64) {
       throw ArgumentError('Password length must be between 8 and 64.');
     }
+
     final rng = random ?? Random.secure();
-    final pools = [
+    final pools = <String>[
       'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
       'abcdefghijklmnopqrstuvwxyz',
       '0123456789',
-      if (includeSymbols) '!@#\$%^&*()-_=+',
     ];
+    if (includeSymbols) {
+      pools.add('!@#\$%^&*()-_=+');
+    }
+
+    final chars = <String>[];
+    for (final pool in pools) {
+      chars.add(pool[rng.nextInt(pool.length)]);
+    }
+
     final allChars = pools.join();
-    final chars = [for (final p in pools) p[rng.nextInt(p.length)]];
     while (chars.length < length) {
       chars.add(allChars[rng.nextInt(allChars.length)]);
     }
+
     chars.shuffle(rng);
     return chars.join();
   }
@@ -66,18 +81,27 @@ class SecurityService {
     if (RegExp(r'[A-Z]').hasMatch(password)) score += 15;
     if (RegExp(r'[0-9]').hasMatch(password)) score += 10;
     if (RegExp(r'[^a-zA-Z0-9]').hasMatch(password)) score += 15;
-    if (password.length < 8) score = score.clamp(0, 30);
-    if (_weakWords.any(lower.contains)) score = (score - 30).clamp(0, 100);
 
-    final level = score < 40
-        ? PasswordStrengthLevel.weak
-        : score < 65
-        ? PasswordStrengthLevel.fair
-        : score < 85
-        ? PasswordStrengthLevel.good
-        : PasswordStrengthLevel.strong;
+    if (password.length < 8) {
+      score = score.clamp(0, 30);
+    }
+    if (_weakWords.any(lower.contains)) {
+      score = (score - 30).clamp(0, 100);
+    }
 
-    return PasswordStrengthResult(score.clamp(0, 100), level);
+    score = score.clamp(0, 100);
+    final PasswordStrengthLevel level;
+    if (score < 40) {
+      level = PasswordStrengthLevel.weak;
+    } else if (score < 65) {
+      level = PasswordStrengthLevel.fair;
+    } else if (score < 85) {
+      level = PasswordStrengthLevel.good;
+    } else {
+      level = PasswordStrengthLevel.strong;
+    }
+
+    return PasswordStrengthResult(score, level);
   }
 
   SecurityAuditReport auditVault(Vault vault, {required DateTime now}) {
@@ -94,56 +118,65 @@ class SecurityService {
     final findings = <AuditFinding>[];
     int penalty = 0;
 
-    final byPassword = <String, List<Account>>{};
-    for (final a in accounts) {
-      byPassword.putIfAbsent(a.password, () => []).add(a);
+    final accountsByPassword = <String, List<Account>>{};
+    for (final account in accounts) {
+      accountsByPassword.putIfAbsent(account.password, () => []).add(account);
     }
-    for (final group in byPassword.values.where((g) => g.length >= 2)) {
-      penalty += group.length * 16;
+
+    for (final group in accountsByPassword.values) {
+      if (group.length < 2) continue;
+
+      final titles = <String>[];
+      for (final account in group) {
+        titles.add(account.title);
+      }
+
+      penalty += group.length * reusedPasswordPenalty;
       findings.add(
         AuditFinding(
           type: AuditFindingType.passwordReuse,
           severity: AuditSeverity.critical,
-          affectedAccountTitles: group.map((a) => a.title).toList(),
+          affectedAccountTitles: titles,
           summary: '${group.length} accounts share the same password.',
         ),
       );
     }
 
-    for (final a in accounts) {
-      if (estimatePasswordStrength(a.password).score < 50) {
-        penalty += 15;
+    for (final account in accounts) {
+      final strength = estimatePasswordStrength(account.password);
+      if (strength.score < weakScoreThreshold) {
+        penalty += weakPasswordPenalty;
         findings.add(
           AuditFinding(
             type: AuditFindingType.weakPassword,
             severity: AuditSeverity.high,
-            affectedAccountTitles: [a.title],
-            summary: '${a.title} has a weak password.',
+            affectedAccountTitles: [account.title],
+            summary: '${account.title} has a weak password.',
           ),
         );
       }
 
-      if (!a.has2FA) {
-        penalty += 8;
+      if (!account.has2FA) {
+        penalty += missingTotpPenalty;
         findings.add(
           AuditFinding(
             type: AuditFindingType.missingTotp,
             severity: AuditSeverity.medium,
-            affectedAccountTitles: [a.title],
-            summary: '${a.title} does not have 2FA enabled.',
+            affectedAccountTitles: [account.title],
+            summary: '${account.title} does not have 2FA enabled.',
           ),
         );
       }
 
-      if (now.difference(a.passwordUpdatedAt) >
-          const Duration(days: staleDays)) {
-        penalty += 4;
+      final passwordAge = now.difference(account.passwordUpdatedAt);
+      if (passwordAge > const Duration(days: staleDays)) {
+        penalty += stalePasswordPenalty;
         findings.add(
           AuditFinding(
             type: AuditFindingType.stalePassword,
             severity: AuditSeverity.low,
-            affectedAccountTitles: [a.title],
-            summary: '${a.title} password is older than $staleDays days.',
+            affectedAccountTitles: [account.title],
+            summary: '${account.title} password is older than $staleDays days.',
           ),
         );
       }
