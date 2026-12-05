@@ -1,7 +1,7 @@
 enum AuditFindingType {
   passwordReuse,
   weakPassword,
-  missingCriticalTotp,
+  missingTotp,
   stalePassword,
 }
 
@@ -30,7 +30,6 @@ class AuditFinding {
 class SecurityAuditReport {
   final DateTime auditDate;
   final int totalAccountsAnalyzed;
-
   final int? overallHealthScore;
   final List<AuditFinding> findings;
 

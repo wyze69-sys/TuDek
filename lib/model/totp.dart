@@ -28,7 +28,6 @@ String normalizeTotpSecretBase32(String rawSecret) {
 }
 
 class TotpToken {
-  final String id;
   final String issuer;
   final String accountName;
   final String secretKeyBase32;
@@ -37,7 +36,6 @@ class TotpToken {
   final TotpAlgorithm algorithm;
 
   TotpToken({
-    required this.id,
     required this.issuer,
     required this.accountName,
     required String secretKeyBase32,
@@ -45,10 +43,8 @@ class TotpToken {
     this.digits = 6,
     this.algorithm = TotpAlgorithm.sha1,
   }) : secretKeyBase32 = normalizeTotpSecretBase32(secretKeyBase32) {
-    if (id.trim().isEmpty ||
-        issuer.trim().isEmpty ||
-        accountName.trim().isEmpty) {
-      throw ArgumentError('Token id, issuer, and accountName cannot be empty.');
+    if (issuer.trim().isEmpty || accountName.trim().isEmpty) {
+      throw ArgumentError('Token issuer and accountName cannot be empty.');
     }
     if (periodSeconds != 30 && periodSeconds != 60) {
       throw ArgumentError('TOTP period must be 30 or 60 seconds.');
@@ -56,13 +52,5 @@ class TotpToken {
     if (digits != 6 && digits != 8) {
       throw ArgumentError('TOTP digits must be 6 or 8.');
     }
-  }
-
-  String toOtpAuthUri() {
-    final encIssuer = Uri.encodeComponent(issuer);
-    final encAccount = Uri.encodeComponent(accountName);
-    return 'otpauth://totp/$encIssuer:$encAccount'
-        '?secret=$secretKeyBase32&issuer=$encIssuer'
-        '&algorithm=${algorithm.label}&digits=$digits&period=$periodSeconds';
   }
 }

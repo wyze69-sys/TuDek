@@ -1,10 +1,8 @@
 import 'dart:math';
 
-import '../model/account_credential.dart';
-import '../model/security_audit_report.dart';
-import '../model/totp_token.dart';
-import '../model/vault_category.dart';
-import '../model/vault_snapshot.dart';
+import '../model/account.dart';
+import '../model/audit.dart';
+import '../model/vault.dart';
 
 enum PasswordStrengthLevel { weak, fair, good, strong }
 
@@ -15,9 +13,8 @@ class PasswordStrengthResult {
   const PasswordStrengthResult(this.score, this.level);
 }
 
-class VaultSecurityService {
+class SecurityService {
   static const int staleDays = 180;
-
   static const _weakWords = {
     'password',
     '123456',
@@ -28,7 +25,7 @@ class VaultSecurityService {
     'student',
   };
 
-  const VaultSecurityService();
+  const SecurityService();
 
   String generatePassword({
     int length = 16,
@@ -38,24 +35,18 @@ class VaultSecurityService {
     if (length < 8 || length > 64) {
       throw ArgumentError('Password length must be between 8 and 64.');
     }
-
     final rng = random ?? Random.secure();
-
     final pools = [
       'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
       'abcdefghijklmnopqrstuvwxyz',
       '0123456789',
       if (includeSymbols) '!@#\$%^&*()-_=+',
     ];
-
     final allChars = pools.join();
-
     final chars = [for (final p in pools) p[rng.nextInt(p.length)]];
-
     while (chars.length < length) {
       chars.add(allChars[rng.nextInt(allChars.length)]);
     }
-
     chars.shuffle(rng);
     return chars.join();
   }
@@ -66,23 +57,17 @@ class VaultSecurityService {
     }
 
     final lower = password.toLowerCase();
-
     if (_weakWords.contains(lower)) {
       return const PasswordStrengthResult(10, PasswordStrengthLevel.weak);
     }
 
     int score = (password.length * 4).clamp(0, 50);
-
     if (RegExp(r'[a-z]').hasMatch(password)) score += 10;
     if (RegExp(r'[A-Z]').hasMatch(password)) score += 15;
     if (RegExp(r'[0-9]').hasMatch(password)) score += 10;
     if (RegExp(r'[^a-zA-Z0-9]').hasMatch(password)) score += 15;
-
     if (password.length < 8) score = score.clamp(0, 30);
-
-    if (_weakWords.any(lower.contains)) {
-      score = (score - 30).clamp(0, 100);
-    }
+    if (_weakWords.any(lower.contains)) score = (score - 30).clamp(0, 100);
 
     final level = score < 40
         ? PasswordStrengthLevel.weak
@@ -95,23 +80,9 @@ class VaultSecurityService {
     return PasswordStrengthResult(score.clamp(0, 100), level);
   }
 
-  SecurityAuditReport auditSnapshot(
-    VaultSnapshot snapshot, {
-    required DateTime now,
-  }) => auditVault(
-    credentials: snapshot.credentials,
-    tokens: snapshot.tokens,
-    categories: snapshot.categories,
-    now: now,
-  );
-
-  SecurityAuditReport auditVault({
-    required List<AccountCredential> credentials,
-    required List<TotpToken> tokens,
-    required List<VaultCategory> categories,
-    required DateTime now,
-  }) {
-    if (credentials.isEmpty) {
+  SecurityAuditReport auditVault(Vault vault, {required DateTime now}) {
+    final accounts = vault.accounts;
+    if (accounts.isEmpty) {
       return SecurityAuditReport(
         auditDate: now,
         totalAccountsAnalyzed: 0,
@@ -121,70 +92,58 @@ class VaultSecurityService {
     }
 
     final findings = <AuditFinding>[];
-    final tokenIds = tokens.map((t) => t.id).toSet();
-    final categoryMap = {for (final c in categories) c.id: c};
-
     int penalty = 0;
 
-    final byPassword = <String, List<AccountCredential>>{};
-
-    for (final c in credentials) {
-      byPassword.putIfAbsent(c.password, () => []).add(c);
+    final byPassword = <String, List<Account>>{};
+    for (final a in accounts) {
+      byPassword.putIfAbsent(a.password, () => []).add(a);
     }
-
     for (final group in byPassword.values.where((g) => g.length >= 2)) {
       penalty += group.length * 16;
-
       findings.add(
         AuditFinding(
           type: AuditFindingType.passwordReuse,
           severity: AuditSeverity.critical,
-          affectedAccountTitles: group.map((c) => c.title).toList(),
+          affectedAccountTitles: group.map((a) => a.title).toList(),
           summary: '${group.length} accounts share the same password.',
         ),
       );
     }
 
-    for (final c in credentials) {
-      if (estimatePasswordStrength(c.password).score < 50) {
+    for (final a in accounts) {
+      if (estimatePasswordStrength(a.password).score < 50) {
         penalty += 15;
-
         findings.add(
           AuditFinding(
             type: AuditFindingType.weakPassword,
             severity: AuditSeverity.high,
-            affectedAccountTitles: [c.title],
-            summary: '${c.title} has a weak password.',
+            affectedAccountTitles: [a.title],
+            summary: '${a.title} has a weak password.',
           ),
         );
       }
 
-      final hasToken =
-          c.totpTokenId != null && tokenIds.contains(c.totpTokenId);
-
-      if (!hasToken && (categoryMap[c.categoryId]?.isCritical ?? false)) {
+      if (!a.has2FA) {
         penalty += 8;
-
         findings.add(
           AuditFinding(
-            type: AuditFindingType.missingCriticalTotp,
+            type: AuditFindingType.missingTotp,
             severity: AuditSeverity.medium,
-            affectedAccountTitles: [c.title],
-            summary: '${c.title} is in a critical category without 2FA.',
+            affectedAccountTitles: [a.title],
+            summary: '${a.title} does not have 2FA enabled.',
           ),
         );
       }
 
-      if (now.difference(c.passwordUpdatedAt) >
+      if (now.difference(a.passwordUpdatedAt) >
           const Duration(days: staleDays)) {
         penalty += 4;
-
         findings.add(
           AuditFinding(
             type: AuditFindingType.stalePassword,
             severity: AuditSeverity.low,
-            affectedAccountTitles: [c.title],
-            summary: '${c.title} password is older than $staleDays days.',
+            affectedAccountTitles: [a.title],
+            summary: '${a.title} password is older than $staleDays days.',
           ),
         );
       }
@@ -192,7 +151,7 @@ class VaultSecurityService {
 
     return SecurityAuditReport(
       auditDate: now,
-      totalAccountsAnalyzed: credentials.length,
+      totalAccountsAnalyzed: accounts.length,
       overallHealthScore: (100 - penalty).clamp(0, 100),
       findings: findings,
     );

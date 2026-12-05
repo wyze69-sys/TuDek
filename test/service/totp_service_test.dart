@@ -1,54 +1,56 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tudek/model/totp_token.dart';
+import 'package:tudek/model/totp.dart';
 import 'package:tudek/service/totp_service.dart';
 
 void main() {
   const service = TotpService();
 
+  test('Normal: generates RFC 6238 TOTP and parses otpauth URI', () {
+    final t = DateTime.fromMillisecondsSinceEpoch(59 * 1000, isUtc: true);
+    final sha1Token = TotpToken(
+      issuer: 'RFC',
+      accountName: 'user',
+      secretKeyBase32: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+      digits: 8,
+      algorithm: TotpAlgorithm.sha1,
+    );
+    expect(service.generateTotp(sha1Token, timestamp: t), '94287082');
+
+    final token = service.parseOtpAuthUri(
+      'otpauth://totp/CADT:student@cadt.edu.kh?secret=JBSWY3DPEHPK3PXP&digits=6&period=30',
+    );
+    expect(token.issuer, 'CADT');
+    expect(token.accountName, 'student@cadt.edu.kh');
+    expect(token.digits, 6);
+    expect(service.generateTotp(token, timestamp: t).length, 6);
+  });
+
   test(
-    'Normal: decodes Base32, generates RFC 6238 TOTP, and parses otpauth URI',
+    'Invalid: rejects non-totp URI, missing secret, bad Base32, and bad period',
     () {
-      expect(utf8.decode(service.decodeBase32('JBSWY3DPEE======')), 'Hello!');
-
-      final t = DateTime.fromMillisecondsSinceEpoch(59 * 1000, isUtc: true);
-      final sha1Token = TotpToken(
-        id: 't1',
-        issuer: 'RFC',
-        accountName: 'user',
-        secretKeyBase32: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
-        digits: 8,
-        algorithm: TotpAlgorithm.sha1,
+      expect(
+        () => service.parseOtpAuthUri('https://example.com'),
+        throwsFormatException,
       );
-      expect(service.generateTotp(sha1Token, timestamp: t), '94287082');
-
-      final token = service.parseOtpAuthUri(
-        'otpauth://totp/CADT:student@cadt.edu.kh?secret=JBSWY3DPEHPK3PXP&digits=6&period=30',
+      expect(
+        () => service.parseOtpAuthUri('otpauth://totp/CADT:user'),
+        throwsFormatException,
       );
-      expect(token.issuer, 'CADT');
-      expect(token.accountName, 'student@cadt.edu.kh');
-      expect(token.digits, 6);
+      expect(
+        () => service.parseOtpAuthUri(
+          'otpauth://totp/CADT:user?secret=INVALID_01',
+        ),
+        throwsFormatException,
+      );
+      expect(
+        () => service.remainingSeconds(0, timestamp: DateTime.utc(2026, 3, 1)),
+        throwsArgumentError,
+      );
     },
   );
 
-  test('Invalid: rejects non-totp URI, missing secret, and bad Base32', () {
-    expect(
-      () => service.parseOtpAuthUri('https://example.com'),
-      throwsFormatException,
-    );
-    expect(
-      () => service.parseOtpAuthUri('otpauth://totp/CADT:user'),
-      throwsFormatException,
-    );
-    expect(() => service.decodeBase32('INVALID_01'), throwsFormatException);
-    expect(() => service.generateHotp(Uint8List(0), 0), throwsArgumentError);
-  });
-
   test('Boundary: handles 30s window rollover and pre-epoch timestamp', () {
     final token = TotpToken(
-      id: 't2',
       issuer: 'CADT',
       accountName: 'student',
       secretKeyBase32: 'JBSWY3DPEHPK3PXP',

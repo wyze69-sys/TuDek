@@ -1,17 +1,15 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tudek/model/account_credential.dart';
-import 'package:tudek/model/security_audit_report.dart';
-import 'package:tudek/model/totp_token.dart';
-import 'package:tudek/model/vault_category.dart';
-import 'package:tudek/model/vault_snapshot.dart';
-import 'package:tudek/service/vault_security_service.dart';
+import 'package:tudek/model/account.dart';
+import 'package:tudek/model/audit.dart';
+import 'package:tudek/model/totp.dart';
+import 'package:tudek/model/vault.dart';
+import 'package:tudek/service/security_service.dart';
 
 void main() {
-  const service = VaultSecurityService();
+  const service = SecurityService();
   final now = DateTime.utc(2026, 10, 1);
-  final categories = VaultCategory.defaultCategories();
 
   test(
     'Normal: generates password, scores strength, and audits healthy vault',
@@ -28,29 +26,21 @@ void main() {
       );
 
       final token = TotpToken(
-        id: 'tok_1',
         issuer: 'CADT',
         accountName: 'student',
         secretKeyBase32: 'JBSWY3DPEHPK3PXP',
       );
-      final cred = AccountCredential(
-        id: 'c1',
+      final account = Account(
+        id: 'a1',
         title: 'CADT Portal',
         usernameOrEmail: 'student@cadt.edu.kh',
         password: 'V@ultGrade#2026Secure!',
-        categoryId: 'cat_edu',
-        totpTokenId: token.id,
+        totpToken: token,
         passwordUpdatedAt: now,
       );
 
-      final report = service.auditSnapshot(
-        VaultSnapshot(
-          categories: categories,
-          credentials: [cred],
-          tokens: [token],
-        ),
-        now: now,
-      );
+      final vault = Vault(accounts: [account]);
+      final report = service.auditVault(vault, now: now);
       expect(report.overallHealthScore, 100);
       expect(report.findings, isEmpty);
       expect(report.ratingLabel, 'Fortress Grade');
@@ -64,46 +54,56 @@ void main() {
       expect(() => service.generatePassword(length: 65), throwsArgumentError);
 
       final token = TotpToken(
-        id: 'tok_1',
         issuer: 'GitHub',
         accountName: 'student',
         secretKeyBase32: 'JBSWY3DPEHPK3PXP',
       );
-      final creds = [
-        AccountCredential(
-          id: 'c1',
+      final accounts = [
+        Account(
+          id: 'a1',
           title: 'Account A',
           usernameOrEmail: 'a',
           password: 'password',
-          categoryId: 'cat_edu',
-          totpTokenId: token.id,
+          totpToken: token,
           passwordUpdatedAt: now,
         ),
-        AccountCredential(
-          id: 'c2',
+        Account(
+          id: 'a2',
           title: 'Account B',
           usernameOrEmail: 'b',
           password: 'password',
-          categoryId: 'cat_fin',
           passwordUpdatedAt: now,
         ),
       ];
 
-      final report = service.auditVault(
-        credentials: creds,
-        tokens: [token],
-        categories: categories,
-        now: now,
-      );
+      final vault = Vault(accounts: accounts);
+      final report = service.auditVault(vault, now: now);
       final types = report.findings.map((f) => f.type).toSet();
       expect(
         types,
         containsAll([
           AuditFindingType.passwordReuse,
           AuditFindingType.weakPassword,
-          AuditFindingType.missingCriticalTotp,
+          AuditFindingType.missingTotp,
         ]),
       );
+
+      final singleNo2FA = service.auditVault(
+        Vault(
+          accounts: [
+            Account(
+              id: 'a3',
+              title: 'CADT Student Portal',
+              usernameOrEmail: 'student@cadt.edu.kh',
+              password: 'Strong#Unique99!',
+              passwordUpdatedAt: now,
+            ),
+          ],
+        ),
+        now: now,
+      );
+      expect(singleNo2FA.overallHealthScore, 92);
+      expect(singleNo2FA.findings.single.type, AuditFindingType.missingTotp);
     },
   );
 
@@ -111,42 +111,36 @@ void main() {
     'Boundary: empty vault returns null score and 180 vs 181 days stale check',
     () {
       final emptyReport = service.auditVault(
-        credentials: const [],
-        tokens: const [],
-        categories: categories,
+        const Vault(accounts: []),
         now: now,
       );
       expect(emptyReport.overallHealthScore, isNull);
       expect(emptyReport.ratingLabel, 'Not Assessed');
 
       final token = TotpToken(
-        id: 'tok_1',
         issuer: 'CADT',
         accountName: 'student',
         secretKeyBase32: 'JBSWY3DPEHPK3PXP',
       );
-      final exact180 = AccountCredential(
-        id: 'c1',
+      final exact180 = Account(
+        id: 'a1',
         title: 'Exact 180',
         usernameOrEmail: 'u',
         password: 'Unique#Strong99!',
-        categoryId: 'cat_edu',
-        totpTokenId: token.id,
+        totpToken: token,
         passwordUpdatedAt: now.subtract(const Duration(days: 180)),
       );
-      final over180 = AccountCredential(
-        id: 'c2',
+      final over180 = Account(
+        id: 'a2',
         title: 'Over 180',
         usernameOrEmail: 'u2',
         password: 'Another#Strong88!',
-        categoryId: 'cat_per',
+        totpToken: token,
         passwordUpdatedAt: now.subtract(const Duration(days: 181)),
       );
 
       final report = service.auditVault(
-        credentials: [exact180, over180],
-        tokens: [token],
-        categories: categories,
+        Vault(accounts: [exact180, over180]),
         now: now,
       );
       expect(report.findings.length, 1);
