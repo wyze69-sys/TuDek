@@ -8,6 +8,7 @@ import 'package:tudek/model/vault.dart';
 import 'package:tudek/screens/account_detail_screen.dart';
 import 'package:tudek/screens/account_form_screen.dart';
 import 'package:tudek/screens/setup_2fa_modal.dart';
+import 'package:tudek/screens/vault_health_screen.dart';
 import 'package:tudek/service/security_service.dart';
 import 'package:tudek/service/totp_service.dart';
 
@@ -145,5 +146,43 @@ void main() {
 
     expect(find.text('! Expiring in 2s'), findsOneWidget);
     expect(find.byKey(const Key('detail_copy_code_button')), findsOneWidget);
+  });
+
+  testWidgets('VaultHealthScreen renders score and sorted findings', (
+    tester,
+  ) async {
+    const securityService = SecurityService();
+    final vault = Vault(
+      accounts: [
+        Account(
+          id: 'acc_1',
+          title: 'Campus Wi-Fi',
+          usernameOrEmail: 'student.wifi',
+          password: 'password',
+          passwordUpdatedAt: fixedNow,
+        ),
+      ],
+    );
+    final report = securityService.auditVault(vault, now: fixedNow);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: VaultHealthScreen(
+          revision: ValueNotifier<int>(0),
+          getAuditReport: () => report,
+          getAccountByTitle: (_) => vault.accounts.first,
+          securityService: securityService,
+          totpService: const TotpService(),
+          nowProvider: () => fixedNow,
+          onSaveAccount: (_, {required isNew}) async => true,
+          onAttachAuthenticator: (_, _) async => true,
+          onCopySensitive: (_) {},
+        ),
+      ),
+    );
+
+    expect(find.text('77/100'), findsOneWidget);
+    expect(find.text('Update saved password'), findsOneWidget);
+    expect(find.text('Set up 2FA'), findsOneWidget);
   });
 }
