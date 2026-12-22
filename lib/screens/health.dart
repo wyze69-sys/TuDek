@@ -1,5 +1,5 @@
-// FILE: vault_health_screen.dart
-// PURPOSE: Vault health audit screen (#18 Issues, #19 Refreshed, #20 No issues).
+// FILE: health.dart
+// PURPOSE: Vault security health screen showing score, sorted issues, and fixes.
 
 import 'package:flutter/material.dart';
 
@@ -8,11 +8,11 @@ import '../model/audit.dart';
 import '../model/totp.dart';
 import '../service/security_service.dart';
 import '../service/totp_service.dart';
-import '../widgets/tudek_widgets.dart';
-import 'account_form_screen.dart';
-import 'setup_2fa_modal.dart';
+import '../widgets/widgets.dart';
+import 'detail.dart';
+import 'form.dart';
 
-class VaultHealthScreen extends StatefulWidget {
+class HealthScreen extends StatefulWidget {
   final Listenable revision;
   final SecurityAuditReport Function() getAuditReport;
   final Account? Function(String title) getAccountByTitle;
@@ -25,7 +25,7 @@ class VaultHealthScreen extends StatefulWidget {
   onAttachAuthenticator;
   final ValueChanged<String> onCopySensitive;
 
-  const VaultHealthScreen({
+  const HealthScreen({
     super.key,
     required this.revision,
     required this.getAuditReport,
@@ -39,10 +39,10 @@ class VaultHealthScreen extends StatefulWidget {
   });
 
   @override
-  State<VaultHealthScreen> createState() => _VaultHealthScreenState();
+  State<HealthScreen> createState() => _HealthScreenState();
 }
 
-class _VaultHealthScreenState extends State<VaultHealthScreen> {
+class _HealthScreenState extends State<HealthScreen> {
   String? _banner;
 
   int _penaltyForFinding(AuditFinding finding) {
@@ -68,41 +68,17 @@ class _VaultHealthScreenState extends State<VaultHealthScreen> {
     };
   }
 
-  String _hintForFinding(AuditFinding finding) {
-    return switch (finding.type) {
-      AuditFindingType.missingTotp =>
-        'Enable 2FA on website first, then add here.',
-      AuditFindingType.passwordReuse ||
-      AuditFindingType.weakPassword ||
-      AuditFindingType.stalePassword =>
-        'Change on website first, then save here.',
-    };
-  }
-
-  String _actionLabelForFinding(AuditFinding finding) {
-    return switch (finding.type) {
-      AuditFindingType.missingTotp => 'Set up 2FA',
-      AuditFindingType.passwordReuse ||
-      AuditFindingType.weakPassword ||
-      AuditFindingType.stalePassword => 'Update saved password',
-    };
-  }
-
   Future<void> _handleFixFinding(AuditFinding finding) async {
     final firstTitle = finding.affectedAccountTitles.first;
     final account = widget.getAccountByTitle(firstTitle);
     if (account == null || !mounted) return;
 
     if (finding.type == AuditFindingType.missingTotp) {
-      final token = await Navigator.of(context).push<TotpToken>(
-        MaterialPageRoute(
-          fullscreenDialog: true,
-          builder: (_) => Setup2FAModal(
-            accountTitle: account.title,
-            accountUsername: account.usernameOrEmail,
-            totpService: widget.totpService,
-          ),
-        ),
+      final token = await showSetup2FADialog(
+        context: context,
+        accountTitle: account.title,
+        accountUsername: account.usernameOrEmail,
+        totpService: widget.totpService,
       );
       if (token == null || !mounted) return;
       final ok = await widget.onAttachAuthenticator(account.id, token);
@@ -141,29 +117,12 @@ class _VaultHealthScreenState extends State<VaultHealthScreen> {
             (a, b) => _penaltyForFinding(b).compareTo(_penaltyForFinding(a)),
           );
 
-        final issueText = totalAccounts == 0
-            ? 'Save an account to check offline'
-            : findings.isEmpty
-            ? '0 issues'
-            : findings.length == 1
-            ? '1 issue remaining'
-            : '${findings.length} issues · checked offline';
-
         return Scaffold(
-          backgroundColor: V3Palette.bg,
+          backgroundColor: AppColors.bg,
           appBar: AppBar(
-            backgroundColor: V3Palette.header,
-            foregroundColor: V3Palette.ink,
+            backgroundColor: AppColors.header,
+            foregroundColor: AppColors.ink,
             elevation: 0,
-            scrolledUnderElevation: 0,
-            shape: const Border(
-              bottom: BorderSide(color: V3Palette.border, width: 1.3),
-            ),
-            leading: IconButton(
-              tooltip: 'Back',
-              icon: const Icon(Icons.chevron_left, size: 28),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
             title: const Text(
               'Vault health',
               style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700),
@@ -171,7 +130,7 @@ class _VaultHealthScreenState extends State<VaultHealthScreen> {
           ),
           body: SafeArea(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+              padding: const EdgeInsets.all(16),
               children: [
                 if (_banner != null) ...[
                   StatusBanner(
@@ -183,20 +142,20 @@ class _VaultHealthScreenState extends State<VaultHealthScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: V3Palette.surface,
-                    border: Border.all(color: V3Palette.border, width: 1.4),
+                    color: AppColors.surface,
+                    border: Border.all(color: AppColors.border, width: 1.4),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Row(
                     children: [
-                      HealthRing(
-                        progress: score == null ? 0 : score / 100.0,
-                        size: 46,
-                        strokeWidth: 3.8,
-                        child: Icon(
-                          score == null ? Icons.block : Icons.shield_outlined,
-                          size: 18,
-                          color: V3Palette.ink,
+                      SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: CircularProgressIndicator(
+                          value: (score ?? 0) / 100.0,
+                          strokeWidth: 4,
+                          backgroundColor: AppColors.ringTrack,
+                          color: AppColors.ink,
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -208,17 +167,15 @@ class _VaultHealthScreenState extends State<VaultHealthScreen> {
                               score == null ? 'Not assessed' : '$score/100',
                               key: const Key('vault_health_score'),
                               style: const TextStyle(
-                                fontSize: 24,
+                                fontSize: 22,
                                 fontWeight: FontWeight.w700,
-                                color: V3Palette.ink,
                               ),
                             ),
                             Text(
-                              issueText,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: V3Palette.inkMuted,
-                              ),
+                              totalAccounts == 0
+                                  ? 'Save an account to check offline'
+                                  : '${findings.length} issue(s) · checked offline',
+                              style: const TextStyle(color: AppColors.inkMuted),
                             ),
                           ],
                         ),
@@ -228,37 +185,21 @@ class _VaultHealthScreenState extends State<VaultHealthScreen> {
                 ),
                 const SizedBox(height: 16),
                 if (totalAccounts == 0)
-                  Column(
-                    children: [
-                      const EmptyStateView(
-                        icon: Icons.block,
-                        title: 'Not assessed',
-                        subtitle: 'Save an account to check offline.',
-                      ),
-                      AppButton(
-                        label: 'Back to vault',
-                        variant: AppButtonVariant.primary,
-                        height: 40,
-                        fontSize: 13,
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                    ],
-                  )
+                  const Center(child: Text('Not assessed'))
                 else if (findings.isEmpty)
                   Column(
                     children: [
-                      EmptyStateView(
-                        icon: Icons.check,
-                        title: 'No issues detected',
-                        subtitle: totalAccounts == 1
-                            ? '1 account checked offline'
-                            : '$totalAccounts accounts checked offline',
+                      const SizedBox(height: 18),
+                      const Text(
+                        'No issues detected',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
+                      const SizedBox(height: 12),
                       AppButton(
                         label: 'Back to vault',
-                        variant: AppButtonVariant.primary,
-                        height: 40,
-                        fontSize: 13,
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],
@@ -268,8 +209,8 @@ class _VaultHealthScreenState extends State<VaultHealthScreen> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: V3Palette.surface,
-                        border: Border.all(color: V3Palette.border, width: 1.4),
+                        color: AppColors.surface,
+                        border: Border.all(color: AppColors.border, width: 1.3),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Column(
@@ -283,15 +224,12 @@ class _VaultHealthScreenState extends State<VaultHealthScreen> {
                                   style: const TextStyle(
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w700,
-                                    color: V3Palette.ink,
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
                               StatusBadge(
                                 label: '-${_penaltyForFinding(finding)} pts',
                                 isWarning: true,
-                                fontSize: 12,
                               ),
                             ],
                           ),
@@ -299,25 +237,15 @@ class _VaultHealthScreenState extends State<VaultHealthScreen> {
                           Text(
                             finding.affectedAccountTitles.join(', '),
                             style: const TextStyle(
-                              fontSize: 13.5,
                               fontWeight: FontWeight.w600,
-                              color: V3Palette.inkSecondary,
+                              color: AppColors.inkSecondary,
                             ),
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            _hintForFinding(finding),
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: V3Palette.inkMuted,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 10),
                           AppButton(
-                            label: _actionLabelForFinding(finding),
-                            variant: AppButtonVariant.primary,
-                            height: 40,
-                            fontSize: 13,
+                            label: finding.type == AuditFindingType.missingTotp
+                                ? 'Set up 2FA'
+                                : 'Update saved password',
                             onPressed: () => _handleFixFinding(finding),
                           ),
                         ],

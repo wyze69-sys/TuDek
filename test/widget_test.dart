@@ -5,10 +5,9 @@ import 'package:tudek/main.dart';
 import 'package:tudek/model/account.dart';
 import 'package:tudek/model/totp.dart';
 import 'package:tudek/model/vault.dart';
-import 'package:tudek/screens/account_detail_screen.dart';
-import 'package:tudek/screens/account_form_screen.dart';
-import 'package:tudek/screens/setup_2fa_modal.dart';
-import 'package:tudek/screens/vault_health_screen.dart';
+import 'package:tudek/screens/detail.dart';
+import 'package:tudek/screens/form.dart';
+import 'package:tudek/screens/health.dart';
 import 'package:tudek/service/security_service.dart';
 import 'package:tudek/service/totp_service.dart';
 
@@ -17,7 +16,10 @@ void main() {
 
   testWidgets('HomeScreen renders empty vault state', (tester) async {
     await tester.pumpWidget(
-      TuDekApp(repository: InMemoryVaultRepository(), fixedTimestamp: fixedNow),
+      TuDekApp(
+        repository: InMemoryVaultRepository(),
+        fixedTimestamp: fixedNow,
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -26,7 +28,9 @@ void main() {
     expect(find.text('Add your first account'), findsOneWidget);
   });
 
-  testWidgets('HomeScreen renders populated vault accounts', (tester) async {
+  testWidgets('HomeScreen renders populated vault and filters search', (
+    tester,
+  ) async {
     final repo = InMemoryVaultRepository(
       initialVault: Vault(
         accounts: [
@@ -37,16 +41,23 @@ void main() {
             password: 'vK9#mP2\$xL8!qR4@',
             passwordUpdatedAt: fixedNow,
           ),
+          Account(
+            id: 'acc_2',
+            title: 'Campus Wi-Fi',
+            usernameOrEmail: 'student.wifi',
+            password: 'password',
+            passwordUpdatedAt: fixedNow,
+          ),
         ],
       ),
     );
-    await tester.pumpWidget(
-      TuDekApp(repository: repo, fixedTimestamp: fixedNow),
-    );
+    await tester.pumpWidget(TuDekApp(repository: repo, fixedTimestamp: fixedNow));
     await tester.pumpAndSettle();
 
     expect(find.text('CADT Student Portal'), findsOneWidget);
-    expect(find.text('student@cadt.edu.kh'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('home_search_field')), 'Library');
+    await tester.pump();
+    expect(find.text('No results'), findsOneWidget);
   });
 
   testWidgets('AccountFormScreen validates empty fields and preserves inputs', (
@@ -72,45 +83,12 @@ void main() {
     await tester.tap(find.byKey(const Key('form_save_button')));
     await tester.pump();
 
-    expect(find.text('! Enter an account name'), findsOneWidget);
+    expect(find.text('Enter an account name'), findsOneWidget);
     expect(find.text('student@cadt.edu.kh'), findsOneWidget);
     expect(find.textContaining('Password strength:'), findsOneWidget);
   });
 
-  testWidgets('Setup2FAModal handles camera denied and manual key error', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Setup2FAModal(
-          accountTitle: 'CADT Student Portal',
-          accountUsername: 'student@cadt.edu.kh',
-          totpService: TotpService(),
-        ),
-      ),
-    );
-
-    await tester.tap(find.byKey(const Key('setup_2fa_simulate_denied_button')));
-    await tester.pumpAndSettle();
-    expect(find.text('Camera access denied'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('setup_2fa_enter_manual_button')));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('setup_key_field')),
-      'INVALID01',
-    );
-    await tester.pump();
-
-    expect(
-      find.textContaining(
-        'Invalid setup key. Use letters A-Z and numbers 2-7 only',
-      ),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('AccountDetailScreen displays live TOTP code and countdown', (
+  testWidgets('AccountDetailScreen displays live TOTP code and validates 2FA key', (
     tester,
   ) async {
     final account = Account(
@@ -148,9 +126,7 @@ void main() {
     expect(find.byKey(const Key('detail_copy_code_button')), findsOneWidget);
   });
 
-  testWidgets('VaultHealthScreen renders score and sorted findings', (
-    tester,
-  ) async {
+  testWidgets('HealthScreen renders score and sorted findings', (tester) async {
     const securityService = SecurityService();
     final vault = Vault(
       accounts: [
@@ -167,7 +143,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: VaultHealthScreen(
+        home: HealthScreen(
           revision: ValueNotifier<int>(0),
           getAuditReport: () => report,
           getAccountByTitle: (_) => vault.accounts.first,
