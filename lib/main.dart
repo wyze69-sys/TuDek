@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -57,11 +58,13 @@ class _TuDekAppState extends State<TuDekApp> {
     _currentTimestamp = widget.fixedTimestamp ?? DateTime.now().toUtc();
     _repository =
         widget.repository ??
-        EncryptedLocalVaultRepository(
-          storageDir: Directory(
-            '${Directory.systemTemp.path}${Platform.pathSeparator}tudek_vault',
-          ),
-        );
+        (kIsWeb
+            ? InMemoryVaultRepository()
+            : EncryptedLocalVaultRepository(
+                storageDir: Directory(
+                  '${Directory.systemTemp.path}${Platform.pathSeparator}tudek_vault',
+                ),
+              ));
     _loadVault();
 
     if (widget.fixedTimestamp == null) {
