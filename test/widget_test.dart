@@ -222,4 +222,31 @@ void main() {
     await tester.pump();
     expect(find.text('MySecretPassword!1'), findsOneWidget);
   });
+
+  testWidgets('HealthScreen shows Not assessed when vault is empty', (
+    tester,
+  ) async {
+    const securityService = SecurityService();
+    final report = securityService.auditVault(
+      const Vault(accounts: []),
+      now: fixedNow,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HealthScreen(
+          revision: ValueNotifier<int>(0),
+          getAuditReport: () => report,
+          getAccountByTitle: (_) => null,
+          securityService: securityService,
+          totpService: const TotpService(),
+          nowProvider: () => fixedNow,
+          onSaveAccount: (_, {required isNew}) async => true,
+          onAttachAuthenticator: (_, _) async => true,
+          onCopySensitive: (_) {},
+        ),
+      ),
+    );
+
+    expect(find.text('Not assessed'), findsWidgets);
+  });
 }
