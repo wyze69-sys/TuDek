@@ -3,18 +3,13 @@ enum TotpAlgorithm {
   sha256,
   sha512;
 
-  static TotpAlgorithm fromString(String raw) {
-    switch (raw.trim().toUpperCase().replaceAll('-', '')) {
-      case 'SHA1':
-        return TotpAlgorithm.sha1;
-      case 'SHA256':
-        return TotpAlgorithm.sha256;
-      case 'SHA512':
-        return TotpAlgorithm.sha512;
-      default:
-        throw const FormatException('Unsupported TOTP algorithm.');
-    }
-  }
+  static TotpAlgorithm fromString(String raw) =>
+      switch (raw.trim().toUpperCase().replaceAll('-', '')) {
+        'SHA1' => TotpAlgorithm.sha1,
+        'SHA256' => TotpAlgorithm.sha256,
+        'SHA512' => TotpAlgorithm.sha512,
+        _ => throw const FormatException('Unsupported TOTP algorithm.'),
+      };
 }
 
 String normalizeTotpSecretBase32(String rawSecret) {
