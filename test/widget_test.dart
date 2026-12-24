@@ -249,4 +249,36 @@ void main() {
 
     expect(find.text('Not assessed'), findsWidgets);
   });
+
+  testWidgets('AccountFormScreen shows error when save fails', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AccountFormScreen(
+          securityService: const SecurityService(),
+          nowProvider: () => fixedNow,
+          onSave: (_, {required isNew}) async => false,
+          onCopySensitive: (_) {},
+        ),
+      ),
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('form_account_name_field')),
+      'GitHub',
+    );
+    await tester.enterText(
+      find.byKey(const Key('form_username_field')),
+      'student@cadt.edu.kh',
+    );
+    await tester.enterText(
+      find.byKey(const Key('form_password_field')),
+      'vK9#mP2\$xL8!qR4@',
+    );
+    await tester.tap(find.byKey(const Key('form_save_button')));
+    await tester.pump();
+
+    expect(find.text('Could not save account. Please try again.'), findsOneWidget);
+    expect(find.text('GitHub'), findsOneWidget);
+    expect(find.text('student@cadt.edu.kh'), findsOneWidget);
+  });
 }
