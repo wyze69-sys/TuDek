@@ -56,14 +56,12 @@ class _HealthScreenState extends State<HealthScreen> {
     };
   }
 
-  String _titleForFinding(AuditFinding finding) {
-    return switch (finding.type) {
-      AuditFindingType.passwordReuse => '! Reused password',
-      AuditFindingType.weakPassword => '! Weak password',
-      AuditFindingType.missingTotp => '! Missing authenticator',
-      AuditFindingType.stalePassword => '! Stale password (>180 days)',
-    };
-  }
+  String _titleForFinding(AuditFinding finding) => switch (finding.type) {
+    AuditFindingType.passwordReuse => '! Reused password',
+    AuditFindingType.weakPassword => '! Weak password',
+    AuditFindingType.missingTotp => '! Missing authenticator',
+    AuditFindingType.stalePassword => '! Stale password (>180 days)',
+  };
 
   Future<void> _handleFixFinding(AuditFinding finding) async {
     if (finding.affectedAccountIds.isEmpty) return;
