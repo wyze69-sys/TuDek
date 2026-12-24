@@ -151,7 +151,6 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
                 key: const Key('form_account_name_field'),
                 controller: _titleController,
                 decoration: InputDecoration(
-                  border: const OutlineInputBorder(),
                   errorText: _titleError,
                 ),
                 onChanged: (_) {
@@ -169,7 +168,6 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
                 controller: _usernameController,
                 keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
-                  border: const OutlineInputBorder(),
                   errorText: _usernameError,
                 ),
                 onChanged: (_) {
@@ -193,7 +191,6 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
-                        border: const OutlineInputBorder(),
                         errorText: _passwordError,
                         suffixIcon: TextButton(
                           key: const Key('form_password_toggle_button'),

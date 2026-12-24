@@ -287,6 +287,40 @@ class _TuDekAppState extends State<TuDekApp> {
           surface: AppColors.surface,
           onSurface: AppColors.ink,
         ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: AppColors.header,
+          foregroundColor: AppColors.ink,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          surfaceTintColor: Colors.transparent,
+          shape: Border(
+            bottom: BorderSide(color: AppColors.borderLight, width: 1),
+          ),
+        ),
+        inputDecorationTheme: const InputDecorationTheme(
+          filled: true,
+          fillColor: AppColors.surfaceTint,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.zero,
+            borderSide: BorderSide(color: AppColors.borderLight, width: 1),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.zero,
+            borderSide: BorderSide(color: AppColors.borderLight, width: 1),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.zero,
+            borderSide: BorderSide(color: AppColors.ink, width: 1.5),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.zero,
+            borderSide: BorderSide(color: AppColors.dotAlert, width: 1.2),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.zero,
+            borderSide: BorderSide(color: AppColors.dotAlert, width: 1.5),
+          ),
+        ),
       ),
       home: HomeScreen(
         accounts: _vault.accounts,

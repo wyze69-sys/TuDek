@@ -60,9 +60,36 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: AppColors.header,
         foregroundColor: AppColors.ink,
         elevation: 0,
-        title: const Text(
-          'TuDek',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        title: Row(
+          children: [
+            const Text(
+              'TuDek',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.6,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              width: 6,
+              height: 6,
+              decoration: const BoxDecoration(
+                color: AppColors.dotActive,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+            const Text(
+              'OFFLINE',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.0,
+                color: AppColors.inkMuted,
+              ),
+            ),
+          ],
         ),
         actions: hasAccounts && !widget.isLoading && !widget.loadFailed
             ? [
@@ -140,18 +167,31 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              border: Border.all(color: AppColors.border, width: 1.2),
-              borderRadius: BorderRadius.circular(4),
+              border: Border.all(color: AppColors.ink, width: 1.3),
             ),
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
+                  'SECURITY AUDIT',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                    color: AppColors.inkMuted,
+                  ),
+                ),
+                SizedBox(height: 6),
+                Text(
                   'Vault health: Not assessed',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                  ),
                 ),
                 SizedBox(height: 2),
                 Text(
@@ -163,24 +203,40 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Expanded(
             child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'No accounts',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Store passwords and 2FA offline',
-                    style: TextStyle(fontSize: 13.5, color: AppColors.inkMuted),
-                  ),
-                  const SizedBox(height: 18),
-                  AppButton(
-                    label: 'Add your first account',
-                    onPressed: widget.onAddAccount,
-                  ),
-                ],
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceTint,
+                  border: Border.all(color: AppColors.borderLight, width: 1),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'No accounts',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.6,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Store passwords and 2FA offline',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: AppColors.inkSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    AppButton(
+                      label: 'Add your first account',
+                      fullWidth: true,
+                      onPressed: widget.onAddAccount,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -211,25 +267,24 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 12),
         ],
         Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            border: Border.all(color: AppColors.border, width: 1.3),
-            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: AppColors.ink, width: 1.4),
           ),
           child: Row(
             children: [
               SizedBox(
-                width: 34,
-                height: 34,
+                width: 38,
+                height: 38,
                 child: CircularProgressIndicator(
                   value: (score ?? 0) / 100.0,
-                  strokeWidth: 3.5,
+                  strokeWidth: 4,
                   backgroundColor: AppColors.ringTrack,
                   color: AppColors.ink,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,8 +292,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text(
                       'Vault health: ${score ?? 0}/100',
                       style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
                       ),
                     ),
                     Text(
@@ -276,12 +332,24 @@ class _HomeScreenState extends State<HomeScreen> {
                     icon: const Icon(Icons.close, color: AppColors.ink),
                     onPressed: () => setState(() => _searchController.clear()),
                   ),
-            border: const OutlineInputBorder(),
             isDense: true,
           ),
           onChanged: (_) => setState(() {}),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
+        if (filtered.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'SAVED ACCOUNTS (${filtered.length})',
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.2,
+                color: AppColors.inkMuted,
+              ),
+            ),
+          ),
         if (filtered.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 28),

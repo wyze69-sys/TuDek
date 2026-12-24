@@ -137,11 +137,10 @@ class _HealthScreenState extends State<HealthScreen> {
                   const SizedBox(height: 12),
                 ],
                 Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
-                    border: Border.all(color: AppColors.border, width: 1.4),
-                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: AppColors.ink, width: 1.5),
                   ),
                   child: Row(
                     children: [
@@ -197,18 +196,33 @@ class _HealthScreenState extends State<HealthScreen> {
                       const SizedBox(height: 12),
                       AppButton(
                         label: 'Back to vault',
+                        fullWidth: true,
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],
                   )
-                else
+                else ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      'AUDIT FINDINGS (${findings.length})',
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                        color: AppColors.inkMuted,
+                      ),
+                    ),
+                  ),
                   for (final finding in findings) ...[
                     Container(
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: AppColors.surface,
-                        border: Border.all(color: AppColors.border, width: 1.3),
-                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(
+                          color: AppColors.borderLight,
+                          width: 1,
+                        ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,8 +233,9 @@ class _HealthScreenState extends State<HealthScreen> {
                                 child: Text(
                                   _titleForFinding(finding),
                                   style: const TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.2,
                                   ),
                                 ),
                               ),
@@ -230,7 +245,7 @@ class _HealthScreenState extends State<HealthScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 6),
                           Text(
                             finding.affectedAccountTitles.join(', '),
                             style: const TextStyle(
@@ -238,11 +253,12 @@ class _HealthScreenState extends State<HealthScreen> {
                               color: AppColors.inkSecondary,
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
                           AppButton(
                             label: finding.type == AuditFindingType.missingTotp
                                 ? 'Set up 2FA'
                                 : 'Update saved password',
+                            fullWidth: true,
                             onPressed: () => _handleFixFinding(finding),
                           ),
                         ],
@@ -250,6 +266,7 @@ class _HealthScreenState extends State<HealthScreen> {
                     ),
                     const SizedBox(height: 12),
                   ],
+                ],
               ],
             ),
           ),

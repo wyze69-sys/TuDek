@@ -2,17 +2,19 @@ import 'package:flutter/material.dart';
 
 class AppColors {
   static const Color bg = Color(0xFFFFFFFF);
-  static const Color header = Color(0xFFF0F0F0);
+  static const Color header = Color(0xFFFFFFFF);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceTint = Color(0xFFF4F4F4);
-  static const Color surfaceMuted = Color(0xFFEAEAEA);
-  static const Color primary = Color(0xFF1F1F1F);
+  static const Color surfaceTint = Color(0xFFF6F6F6);
+  static const Color surfaceMuted = Color(0xFFEDEDED);
+  static const Color primary = Color(0xFF111111);
   static const Color ink = Color(0xFF111111);
-  static const Color inkSecondary = Color(0xFF444444);
-  static const Color inkMuted = Color(0xFF555555);
-  static const Color border = Color(0xFF333333);
-  static const Color borderLight = Color(0xFFCCCCCC);
-  static const Color ringTrack = Color(0xFFD4D4D4);
+  static const Color inkSecondary = Color(0xFF525252);
+  static const Color inkMuted = Color(0xFF737373);
+  static const Color border = Color(0xFF111111);
+  static const Color borderLight = Color(0xFFE5E5E5);
+  static const Color ringTrack = Color(0xFFE5E5E5);
+  static const Color dotActive = Color(0xFF16A34A);
+  static const Color dotAlert = Color(0xFFDC2626);
 }
 
 class AppButton extends StatelessWidget {
@@ -35,9 +37,38 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(4),
-    );
+    const shape = RoundedRectangleBorder(borderRadius: BorderRadius.zero);
+
+    final Widget content = fullWidth && isPrimary
+        ? Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.arrow_forward, size: 16),
+            ],
+          )
+        : Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontWeight: isPrimary || isDestructive
+                  ? FontWeight.w700
+                  : FontWeight.w600,
+              letterSpacing: 0.2,
+            ),
+          );
 
     final Widget button = isPrimary
         ? ElevatedButton(
@@ -46,36 +77,26 @@ class AppButton extends StatelessWidget {
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
               elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               minimumSize: Size(0, height),
               shape: shape,
             ),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
+            child: content,
           )
         : OutlinedButton(
             onPressed: onPressed,
             style: OutlinedButton.styleFrom(
               backgroundColor: AppColors.surface,
-              foregroundColor: AppColors.ink,
+              foregroundColor: isDestructive ? AppColors.dotAlert : AppColors.ink,
               side: BorderSide(
-                color: isDestructive ? AppColors.ink : AppColors.border,
+                color: isDestructive ? AppColors.ink : AppColors.borderLight,
                 width: isDestructive ? 1.5 : 1.2,
               ),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               minimumSize: Size(0, height),
               shape: shape,
             ),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontWeight: isDestructive ? FontWeight.w700 : FontWeight.w600,
-              ),
-            ),
+            child: content,
           );
 
     return fullWidth ? SizedBox(width: double.infinity, child: button) : button;
@@ -95,18 +116,24 @@ class StatusBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.surfaceTint,
-        border: Border.all(color: AppColors.border, width: 1.2),
-        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: AppColors.ink, width: 1.2),
       ),
       child: Row(
         children: [
-          const Icon(Icons.check, size: 16, color: AppColors.ink),
-          const SizedBox(width: 8),
+          Container(
+            width: 7,
+            height: 7,
+            decoration: const BoxDecoration(
+              color: AppColors.dotActive,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 color: AppColors.ink,
               ),
@@ -136,22 +163,36 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: isWarning ? AppColors.surface : AppColors.surfaceMuted,
+        color: isWarning ? AppColors.surface : AppColors.surfaceTint,
         border: Border.all(
-          color: isWarning ? AppColors.ink : AppColors.border,
+          color: isWarning ? AppColors.ink : AppColors.borderLight,
           width: 1,
         ),
-        borderRadius: BorderRadius.circular(3),
       ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: AppColors.ink,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 5,
+            height: 5,
+            decoration: BoxDecoration(
+              color: isWarning ? AppColors.dotAlert : AppColors.dotActive,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.2,
+              color: AppColors.ink,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -176,14 +217,12 @@ class AccountTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(4),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          border: Border.all(color: AppColors.border, width: 1.3),
-          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: AppColors.borderLight, width: 1),
         ),
         child: Row(
           children: [
@@ -194,20 +233,21 @@ class AccountTile extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
                       color: AppColors.ink,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Text(
                     usernameOrEmail,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 12.5,
                       color: AppColors.inkSecondary,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
@@ -229,7 +269,7 @@ class AccountTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(Icons.chevron_right, color: AppColors.ink, size: 22),
+            const Icon(Icons.arrow_forward, color: AppColors.ink, size: 18),
           ],
         ),
       ),
@@ -248,9 +288,9 @@ Future<bool> showConfirmDialog({
     context: context,
     builder: (dialogContext) => AlertDialog(
       backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(4),
-        side: const BorderSide(color: AppColors.ink, width: 1.5),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.zero,
+        side: BorderSide(color: AppColors.ink, width: 1.5),
       ),
       title: Text(
         title,

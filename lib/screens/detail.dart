@@ -223,11 +223,10 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
                 ),
                 const SizedBox(height: 14),
                 Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
-                    border: Border.all(color: AppColors.ink, width: 1.4),
-                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: AppColors.ink, width: 1.5),
                   ),
                   child: token == null
                       ? Column(
@@ -399,11 +398,10 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
     required Widget actions,
   }) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        border: Border.all(color: AppColors.border, width: 1.2),
-        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: AppColors.borderLight, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -504,9 +502,9 @@ class _Setup2FADialogState extends State<_Setup2FADialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(4),
-        side: const BorderSide(color: AppColors.ink, width: 1.5),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.zero,
+        side: BorderSide(color: AppColors.ink, width: 1.5),
       ),
       title: Text(
         'Set up 2FA — ${widget.accountTitle}',
@@ -528,7 +526,6 @@ class _Setup2FADialogState extends State<_Setup2FADialog> {
             decoration: InputDecoration(
               labelText: 'Setup key (Base32)',
               hintText: 'JBSW Y3DP EHPK 3PXP',
-              border: const OutlineInputBorder(),
               errorText: _error,
             ),
             onChanged: (_) {
