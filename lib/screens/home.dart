@@ -8,6 +8,9 @@ import '../model/audit.dart';
 import '../service/security_service.dart';
 import '../widgets/widgets.dart';
 
+/// UI states for HomeScreen.
+enum HomeState { loading, error, empty, ready }
+
 class HomeScreen extends StatefulWidget {
   final List<Account> accounts;
   final SecurityAuditReport auditReport;
@@ -83,61 +86,72 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  HomeState get _currentState {
+    if (widget.isLoading) return HomeState.loading;
+    if (widget.loadFailed) return HomeState.error;
+    if (widget.accounts.isEmpty) return HomeState.empty;
+    return HomeState.ready;
+  }
+
   Widget _buildBody({required int? score, required int issueCount}) {
-    if (widget.isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.ink),
-      );
-    }
-
-    if (widget.loadFailed) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Could not open the encrypted vault.',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              AppButton(label: 'Retry', onPressed: widget.onRetryLoad),
-            ],
+    switch (_currentState) {
+      case HomeState.loading:
+        return const Center(
+          child: CircularProgressIndicator(color: AppColors.ink),
+        );
+      case HomeState.error:
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Could not open the encrypted vault.',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                AppButton(label: 'Retry', onPressed: widget.onRetryLoad),
+              ],
+            ),
           ),
-        ),
-      );
+        );
+      case HomeState.empty:
+        return _buildEmptyState();
+      case HomeState.ready:
+        return _buildReadyState(score: score, issueCount: issueCount);
     }
+  }
 
-    if (widget.accounts.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            if (widget.statusBanner != null) ...[
-              StatusBanner(
-                message: widget.statusBanner!,
-                onDismiss: widget.onDismissBanner,
-              ),
-              const SizedBox(height: 12),
-            ],
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                border: Border.all(color: AppColors.border, width: 1.2),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Vault health: Not assessed',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                  ),
-                  SizedBox(height: 2),
+  Widget _buildEmptyState() {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          if (widget.statusBanner != null) ...[
+            StatusBanner(
+              message: widget.statusBanner!,
+              onDismiss: widget.onDismissBanner,
+            ),
+            const SizedBox(height: 12),
+          ],
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              border: Border.all(color: AppColors.border, width: 1.2),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Vault health: Not assessed',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
+                SizedBox(height: 2),
                   Text(
                     'Checks run once accounts are saved',
                     style: TextStyle(fontSize: 12.5, color: AppColors.inkMuted),
@@ -176,9 +190,10 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-      );
-    }
+    );
+  }
 
+  Widget _buildReadyState({required int? score, required int issueCount}) {
     final query = _searchController.text.trim().toLowerCase();
     final filtered = query.isEmpty
         ? widget.accounts
