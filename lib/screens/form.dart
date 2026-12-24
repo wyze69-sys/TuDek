@@ -59,14 +59,12 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
     super.dispose();
   }
 
-  String _strengthLabel(PasswordStrengthLevel level) {
-    return switch (level) {
-      PasswordStrengthLevel.weak => 'Weak',
-      PasswordStrengthLevel.fair => 'Fair',
-      PasswordStrengthLevel.good => 'Good',
-      PasswordStrengthLevel.strong => 'Strong',
-    };
-  }
+  String _strengthLabel(PasswordStrengthLevel level) => switch (level) {
+    PasswordStrengthLevel.weak => 'Weak',
+    PasswordStrengthLevel.fair => 'Fair',
+    PasswordStrengthLevel.good => 'Good',
+    PasswordStrengthLevel.strong => 'Strong',
+  };
 
   void _handleGeneratePassword() {
     final generated = widget.securityService.generatePassword(length: 16);
