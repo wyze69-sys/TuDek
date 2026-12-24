@@ -1,17 +1,9 @@
-# tudek
+# TuDek
 
-A new Flutter project.
+Offline Password Vault & Built-In 2FA Authenticator built with Flutter.
 
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Key Features
+- Store, search, edit, and delete account credentials offline.
+- Generate strong 16-character passwords and check password strength.
+- Built-in RFC 6238 TOTP 2FA generator per account with 30s countdown.
+- Local security health audit (reuse, weak, missing 2FA, stale > 180 days).
