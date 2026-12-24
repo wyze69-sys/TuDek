@@ -190,4 +190,36 @@ void main() {
     expect(find.text('Edit account'), findsOneWidget);
     expect(find.text('Save changes'), findsOneWidget);
   });
+
+  testWidgets('AccountDetailScreen toggles password visibility', (tester) async {
+    final account = Account(
+      id: 'acc_vis',
+      title: 'Campus Wi-Fi',
+      usernameOrEmail: 'student.wifi',
+      password: 'MySecretPassword!1',
+      passwordUpdatedAt: fixedNow,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AccountDetailScreen(
+          accountId: account.id,
+          revision: ValueNotifier<int>(0),
+          getAccount: (_) => account,
+          getTotalAccountCount: () => 1,
+          nowProvider: () => fixedNow,
+          totpService: const TotpService(),
+          onCopySensitive: (_) {},
+          onEditAccount: (_) async => false,
+          onAttachAuthenticator: (_, _) async => true,
+          onRemoveAuthenticator: (_) async => true,
+          onDeleteAccount: (_) async => true,
+        ),
+      ),
+    );
+
+    expect(find.text('MySecretPassword!1'), findsNothing);
+    await tester.tap(find.byKey(const Key('detail_toggle_password_button')));
+    await tester.pump();
+    expect(find.text('MySecretPassword!1'), findsOneWidget);
+  });
 }
