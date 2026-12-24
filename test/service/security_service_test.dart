@@ -149,4 +149,10 @@ void main() {
       expect(report.findings.single.affectedAccountTitles, ['Over 180']);
     },
   );
+
+  test('generatePassword omits symbols when includeSymbols is false', () {
+    final pw = service.generatePassword(length: 14, includeSymbols: false);
+    expect(pw.length, 14);
+    expect(RegExp(r'^[A-Za-z0-9]+$').hasMatch(pw), isTrue);
+  });
 }
