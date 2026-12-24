@@ -9,9 +9,7 @@ class Vault {
 
   Account? findById(String id) {
     for (final account in accounts) {
-      if (account.id == id) {
-        return account;
-      }
+      if (account.id == id) return account;
     }
     return null;
   }
