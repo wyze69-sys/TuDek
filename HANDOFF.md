@@ -1,10 +1,10 @@
 # TuDek — Project Handoff
 
 ## 1. Current Status
-- **Branch / HEAD:** `main @ aa1ceb4` (`update ui to monochrome editorial style`), synced with `origin/main` (34 commits: `wyze69-sys`: 20, `THAL SOTHARITH`: 14).
-- **Local Working Tree:** Contains uncommitted code simplifications plus 5 M4 UX/audit fixes (OTP copy reset on rollover, account ID audit lookup, `#595959` muted contrast, scrollable consistent 2FA dialog, `Use demo setup key` label) and this `HANDOFF.md`.
-- **Health:** `flutter analyze` (0 issues) and `flutter test` (25/25 passing).
-- **Last Completed Milestone:** M4 Final Jury preparation — monochrome Swiss/editorial UI redesign pushed to GitHub; HTML & PDF defence deck updated in `C:\Users\User\Downloads\TuDek_M4_Defence_Slides_Custom.{html,pdf}`.
+- **Branch / HEAD:** `main @ 8aec754` plus pending model/demo alignment commit (43 total commits after push: `wyze69-sys`: 23, `THAL SOTHARITH`: 20).
+- **Local Working Tree:** Synced `HealthScreen` with `SecurityAuditReport.ratingLabel` and `AuditFinding.summary`, wired `Vault.accountsWithout2FA` directly in `SecurityService.auditVault`, and stacked `_Setup2FADialog` buttons vertically so `Add authenticator` never truncates on 390px screens.
+- **Health:** `flutter analyze` (0 issues) and `flutter test` (27/27 passing).
+- **Last Completed Milestone:** M4 Final Jury preparation — monochrome Swiss/editorial UI, 1-to-1 model/demo sync, and Muse AI slide pack in `C:\Users\User\Downloads\TuDek_MuseAI_Slide_Pack.zip`.
 
 ## 2. What's Done
 - **Offline Models (`lib/model/`):** `Account`, `TotpToken` (with Base32 normalization), `Vault` (search/lookup), `SecurityAuditReport` & `AuditFinding`.

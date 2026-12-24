@@ -529,23 +529,22 @@ class _Setup2FADialogState extends State<_Setup2FADialog> {
         ),
       ),
       actions: [
-        Row(
+        Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: AppButton(
-                label: 'Cancel',
-                isPrimary: false,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
+            AppButton(
+              key: const Key('setup_2fa_add_manual_button'),
+              label: 'Add authenticator',
+              isPrimary: true,
+              fullWidth: true,
+              onPressed: _addManualKey,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: AppButton(
-                key: const Key('setup_2fa_add_manual_button'),
-                label: 'Add authenticator',
-                isPrimary: true,
-                onPressed: _addManualKey,
-              ),
+            const SizedBox(height: 8),
+            AppButton(
+              label: 'Cancel',
+              isPrimary: false,
+              fullWidth: true,
+              onPressed: () => Navigator.of(context).pop(),
             ),
           ],
         ),

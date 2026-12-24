@@ -170,7 +170,7 @@ class _HealthScreenState extends State<HealthScreen> {
                             Text(
                               totalAccounts == 0
                                   ? 'Save an account to check offline'
-                                  : '${findings.length} issue(s) · checked offline',
+                                  : '${report.ratingLabel} · ${findings.length} issue(s) · checked offline',
                               style: const TextStyle(color: AppColors.inkMuted),
                             ),
                           ],
@@ -251,6 +251,14 @@ class _HealthScreenState extends State<HealthScreen> {
                             style: const TextStyle(
                               fontWeight: FontWeight.w600,
                               color: AppColors.inkSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            finding.summary,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: AppColors.inkMuted,
                             ),
                           ),
                           const SizedBox(height: 12),

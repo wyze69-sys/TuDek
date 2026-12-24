@@ -156,19 +156,6 @@ class SecurityService {
         );
       }
 
-      if (!account.has2FA) {
-        penalty += missingTotpPenalty;
-        findings.add(
-          AuditFinding(
-            type: AuditFindingType.missingTotp,
-            severity: AuditSeverity.medium,
-            affectedAccountTitles: [account.title],
-            affectedAccountIds: [account.id],
-            summary: '${account.title} does not have 2FA enabled.',
-          ),
-        );
-      }
-
       final passwordAge = now.difference(account.passwordUpdatedAt);
       if (passwordAge > const Duration(days: staleDays)) {
         penalty += stalePasswordPenalty;
@@ -182,6 +169,19 @@ class SecurityService {
           ),
         );
       }
+    }
+
+    for (final account in vault.accountsWithout2FA) {
+      penalty += missingTotpPenalty;
+      findings.add(
+        AuditFinding(
+          type: AuditFindingType.missingTotp,
+          severity: AuditSeverity.medium,
+          affectedAccountTitles: [account.title],
+          affectedAccountIds: [account.id],
+          summary: '${account.title} does not have 2FA enabled.',
+        ),
+      );
     }
 
     return SecurityAuditReport(
