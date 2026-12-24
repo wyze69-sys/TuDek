@@ -252,20 +252,30 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'Authenticator',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.inkSecondary,
+                                const Expanded(
+                                  child: Text(
+                                    'Authenticator',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.inkSecondary,
+                                    ),
                                   ),
                                 ),
-                                Text(
-                                  _copiedField == 'code' && _copiedCode == code
-                                      ? '✓ Code copied'
-                                      : 'Refreshes in ${remainingSecs}s',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    _copiedField == 'code' && _copiedCode == code
+                                        ? '✓ Code copied'
+                                        : 'Refreshes in ${remainingSecs}s',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.right,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ],

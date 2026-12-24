@@ -326,23 +326,22 @@ Future<bool> showConfirmDialog({
         ],
       ),
       actions: [
-        Row(
+        Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: AppButton(
-                label: 'Cancel',
-                isPrimary: false,
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-              ),
+            AppButton(
+              label: confirmLabel,
+              isPrimary: false,
+              isDestructive: true,
+              fullWidth: true,
+              onPressed: () => Navigator.of(dialogContext).pop(true),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: AppButton(
-                label: confirmLabel,
-                isPrimary: false,
-                isDestructive: true,
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-              ),
+            const SizedBox(height: 8),
+            AppButton(
+              label: 'Cancel',
+              isPrimary: false,
+              fullWidth: true,
+              onPressed: () => Navigator.of(dialogContext).pop(false),
             ),
           ],
         ),
