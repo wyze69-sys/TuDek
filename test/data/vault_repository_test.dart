@@ -31,85 +31,101 @@ void main() {
     expect(loaded.accounts.first.title, 'CADT Portal');
   });
 
-  test('EncryptedLocalVaultRepository roundtrips vault without plaintext leakage', () async {
-    final tempDir = await Directory.systemTemp.createTemp('tudek_vault_test_');
-    addTearDown(() => tempDir.delete(recursive: true));
+  test(
+    'EncryptedLocalVaultRepository roundtrips vault without plaintext leakage',
+    () async {
+      final tempDir = await Directory.systemTemp.createTemp(
+        'tudek_vault_test_',
+      );
+      addTearDown(() => tempDir.delete(recursive: true));
 
-    final key = Uint8List.fromList(List<int>.generate(32, (i) => i + 1));
-    final repo = EncryptedLocalVaultRepository(
-      storageDir: tempDir,
-      masterKey: key,
-    );
+      final key = Uint8List.fromList(List<int>.generate(32, (i) => i + 1));
+      final repo = EncryptedLocalVaultRepository(
+        storageDir: tempDir,
+        masterKey: key,
+      );
 
-    final vault = Vault(
-      accounts: [
-        Account(
-          id: 'acc_portal',
-          title: 'CADT Student Portal',
-          usernameOrEmail: 'student@cadt.edu.kh',
-          password: 'SuperSecret!Password99',
-          passwordUpdatedAt: fixedNow,
-          totpToken: TotpToken(
-            issuer: 'CADT',
-            accountName: 'student@cadt.edu.kh',
-            secretKeyBase32: 'JBSWY3DPEHPK3PXP',
+      final vault = Vault(
+        accounts: [
+          Account(
+            id: 'acc_portal',
+            title: 'CADT Student Portal',
+            usernameOrEmail: 'student@cadt.edu.kh',
+            password: 'SuperSecret!Password99',
+            passwordUpdatedAt: fixedNow,
+            totpToken: TotpToken(
+              issuer: 'CADT',
+              accountName: 'student@cadt.edu.kh',
+              secretKeyBase32: 'JBSWY3DPEHPK3PXP',
+            ),
           ),
-        ),
-      ],
-    );
+        ],
+      );
 
-    await repo.saveVault(vault);
-    final rawDisk = await File('${tempDir.path}${Platform.pathSeparator}vault.enc.json').readAsString();
-    expect(rawDisk.contains('SuperSecret!Password99'), isFalse);
-    expect(rawDisk.contains('JBSWY3DPEHPK3PXP'), isFalse);
+      await repo.saveVault(vault);
+      final rawDisk = await File(
+        '${tempDir.path}${Platform.pathSeparator}vault.enc.json',
+      ).readAsString();
+      expect(rawDisk.contains('SuperSecret!Password99'), isFalse);
+      expect(rawDisk.contains('JBSWY3DPEHPK3PXP'), isFalse);
 
-    final loaded = await repo.loadVault();
-    expect(loaded.accounts.length, 1);
-    expect(loaded.accounts.first.title, 'CADT Student Portal');
-    expect(loaded.accounts.first.totpToken?.secretKeyBase32, 'JBSWY3DPEHPK3PXP');
-  });
+      final loaded = await repo.loadVault();
+      expect(loaded.accounts.length, 1);
+      expect(loaded.accounts.first.title, 'CADT Student Portal');
+      expect(
+        loaded.accounts.first.totpToken?.secretKeyBase32,
+        'JBSWY3DPEHPK3PXP',
+      );
+    },
+  );
 
-  test('EncryptedLocalVaultRepository detects tampering and falls back to .bak', () async {
-    final tempDir = await Directory.systemTemp.createTemp('tudek_bak_test_');
-    addTearDown(() => tempDir.delete(recursive: true));
+  test(
+    'EncryptedLocalVaultRepository detects tampering and falls back to .bak',
+    () async {
+      final tempDir = await Directory.systemTemp.createTemp('tudek_bak_test_');
+      addTearDown(() => tempDir.delete(recursive: true));
 
-    final key = Uint8List.fromList(List<int>.generate(32, (i) => 255 - i));
-    final repo = EncryptedLocalVaultRepository(
-      storageDir: tempDir,
-      masterKey: key,
-    );
+      final key = Uint8List.fromList(List<int>.generate(32, (i) => 255 - i));
+      final repo = EncryptedLocalVaultRepository(
+        storageDir: tempDir,
+        masterKey: key,
+      );
 
-    final v1 = Vault(
-      accounts: [
-        Account(
-          id: 'acc_1',
-          title: 'Account One',
-          usernameOrEmail: 'one@cadt.edu.kh',
-          password: 'Password#One123',
-          passwordUpdatedAt: fixedNow,
-        ),
-      ],
-    );
-    final v2 = Vault(
-      accounts: [
-        Account(
-          id: 'acc_2',
-          title: 'Account Two',
-          usernameOrEmail: 'two@cadt.edu.kh',
-          password: 'Password#Two123',
-          passwordUpdatedAt: fixedNow,
-        ),
-      ],
-    );
+      final v1 = Vault(
+        accounts: [
+          Account(
+            id: 'acc_1',
+            title: 'Account One',
+            usernameOrEmail: 'one@cadt.edu.kh',
+            password: 'Password#One123',
+            passwordUpdatedAt: fixedNow,
+          ),
+        ],
+      );
+      final v2 = Vault(
+        accounts: [
+          Account(
+            id: 'acc_2',
+            title: 'Account Two',
+            usernameOrEmail: 'two@cadt.edu.kh',
+            password: 'Password#Two123',
+            passwordUpdatedAt: fixedNow,
+          ),
+        ],
+      );
 
-    await repo.saveVault(v1);
-    await repo.saveVault(v2);
+      await repo.saveVault(v1);
+      await repo.saveVault(v2);
 
-    // Corrupt primary file; loadVault should recover v1 from .bak.
-    final primary = File('${tempDir.path}${Platform.pathSeparator}vault.enc.json');
-    await primary.writeAsString('{"v":1,"nonce":"AAAA","ciphertext":"BBBB","mac":"CCCC"}');
+      final primary = File(
+        '${tempDir.path}${Platform.pathSeparator}vault.enc.json',
+      );
+      await primary.writeAsString(
+        '{"v":1,"nonce":"AAAA","ciphertext":"BBBB","mac":"CCCC"}',
+      );
 
-    final recovered = await repo.loadVault();
-    expect(recovered.accounts.single.title, 'Account One');
-  });
+      final recovered = await repo.loadVault();
+      expect(recovered.accounts.single.title, 'Account One');
+    },
+  );
 }

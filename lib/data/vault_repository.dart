@@ -1,7 +1,3 @@
-// FILE: vault_repository.dart
-// PURPOSE: Offline vault persistence abstraction with in-memory test double and
-//   authenticated local file storage (HMAC-SHA256 + SHA-256 CTR stream).
-
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -13,13 +9,11 @@ import '../model/account.dart';
 import '../model/totp.dart';
 import '../model/vault.dart';
 
-/// Persistence contract for loading and saving the user's offline [Vault].
 abstract class VaultRepository {
   Future<Vault> loadVault();
   Future<void> saveVault(Vault vault);
 }
 
-/// Deterministic in-memory repository used for fast widget and unit tests.
 class InMemoryVaultRepository implements VaultRepository {
   Vault _vault;
 
@@ -35,8 +29,6 @@ class InMemoryVaultRepository implements VaultRepository {
   }
 }
 
-/// Authenticated local file repository using SHA-256 counter-mode encryption
-/// and HMAC-SHA256 integrity verification with `.bak` fallback recovery.
 class EncryptedLocalVaultRepository implements VaultRepository {
   final Directory storageDir;
   final Uint8List _masterKey;
@@ -84,9 +76,7 @@ class EncryptedLocalVaultRepository implements VaultRepository {
       try {
         await _readEncryptedFile(_primaryFile);
         await _primaryFile.copy(_backupFile.path);
-      } catch (_) {
-        // Never overwrite a valid .bak with a corrupted primary file.
-      }
+      } catch (_) {}
     }
 
     final payloadJson = jsonEncode({
@@ -153,7 +143,11 @@ class EncryptedLocalVaultRepository implements VaultRepository {
         sha256,
         encKey,
       ).convert([...nonce, ...counterBytes]).bytes;
-      for (int i = 0; i < block.length && offset < input.length; i++, offset++) {
+      for (
+        int i = 0;
+        i < block.length && offset < input.length;
+        i++, offset++
+      ) {
         output[offset] = input[offset] ^ block[i];
       }
       blockIndex++;

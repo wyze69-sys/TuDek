@@ -16,10 +16,7 @@ void main() {
 
   testWidgets('HomeScreen renders empty vault state', (tester) async {
     await tester.pumpWidget(
-      TuDekApp(
-        repository: InMemoryVaultRepository(),
-        fixedTimestamp: fixedNow,
-      ),
+      TuDekApp(repository: InMemoryVaultRepository(), fixedTimestamp: fixedNow),
     );
     await tester.pumpAndSettle();
 
@@ -51,11 +48,16 @@ void main() {
         ],
       ),
     );
-    await tester.pumpWidget(TuDekApp(repository: repo, fixedTimestamp: fixedNow));
+    await tester.pumpWidget(
+      TuDekApp(repository: repo, fixedTimestamp: fixedNow),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('CADT Student Portal'), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('home_search_field')), 'Library');
+    await tester.enterText(
+      find.byKey(const Key('home_search_field')),
+      'Library',
+    );
     await tester.pump();
     expect(find.text('No results'), findsOneWidget);
   });
@@ -88,43 +90,44 @@ void main() {
     expect(find.textContaining('Password strength:'), findsOneWidget);
   });
 
-  testWidgets('AccountDetailScreen displays live TOTP code and validates 2FA key', (
-    tester,
-  ) async {
-    final account = Account(
-      id: 'acc_1',
-      title: 'CADT Student Portal',
-      usernameOrEmail: 'student@cadt.edu.kh',
-      password: 'vK9#mP2\$xL8!qR4@',
-      passwordUpdatedAt: fixedNow,
-      totpToken: TotpToken(
-        issuer: 'CADT Student Portal',
-        accountName: 'student@cadt.edu.kh',
-        secretKeyBase32: 'JBSWY3DPEHPK3PXP',
-      ),
-    );
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: AccountDetailScreen(
-          accountId: account.id,
-          revision: ValueNotifier<int>(0),
-          getAccount: (_) => account,
-          getTotalAccountCount: () => 1,
-          nowProvider: () => fixedNow,
-          totpService: const TotpService(),
-          onCopySensitive: (_) {},
-          onEditAccount: (_) async => false,
-          onAttachAuthenticator: (_, _) async => true,
-          onRemoveAuthenticator: (_) async => true,
-          onDeleteAccount: (_) async => true,
+  testWidgets(
+    'AccountDetailScreen displays live TOTP code and validates 2FA key',
+    (tester) async {
+      final account = Account(
+        id: 'acc_1',
+        title: 'CADT Student Portal',
+        usernameOrEmail: 'student@cadt.edu.kh',
+        password: 'vK9#mP2\$xL8!qR4@',
+        passwordUpdatedAt: fixedNow,
+        totpToken: TotpToken(
+          issuer: 'CADT Student Portal',
+          accountName: 'student@cadt.edu.kh',
+          secretKeyBase32: 'JBSWY3DPEHPK3PXP',
         ),
-      ),
-    );
+      );
 
-    expect(find.text('! Expiring in 2s'), findsOneWidget);
-    expect(find.byKey(const Key('detail_copy_code_button')), findsOneWidget);
-  });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AccountDetailScreen(
+            accountId: account.id,
+            revision: ValueNotifier<int>(0),
+            getAccount: (_) => account,
+            getTotalAccountCount: () => 1,
+            nowProvider: () => fixedNow,
+            totpService: const TotpService(),
+            onCopySensitive: (_) {},
+            onEditAccount: (_) async => false,
+            onAttachAuthenticator: (_, _) async => true,
+            onRemoveAuthenticator: (_) async => true,
+            onDeleteAccount: (_) async => true,
+          ),
+        ),
+      );
+
+      expect(find.text('! Expiring in 2s'), findsOneWidget);
+      expect(find.byKey(const Key('detail_copy_code_button')), findsOneWidget);
+    },
+  );
 
   testWidgets('HealthScreen renders score and sorted findings', (tester) async {
     const securityService = SecurityService();

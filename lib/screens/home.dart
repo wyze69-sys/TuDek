@@ -1,6 +1,3 @@
-// FILE: home.dart
-// PURPOSE: Main vault screen (Empty state, Health summary, inline Search, Account list).
-
 import 'package:flutter/material.dart';
 
 import '../model/account.dart';
@@ -8,7 +5,6 @@ import '../model/audit.dart';
 import '../service/security_service.dart';
 import '../widgets/widgets.dart';
 
-/// UI states for HomeScreen.
 enum HomeState { loading, error, empty, ready }
 
 class HomeScreen extends StatefulWidget {
@@ -71,7 +67,11 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: hasAccounts && !widget.isLoading && !widget.loadFailed
             ? [
                 Padding(
-                  padding: const EdgeInsets.only(right: 12, top: 10, bottom: 10),
+                  padding: const EdgeInsets.only(
+                    right: 12,
+                    top: 10,
+                    bottom: 10,
+                  ),
                   child: AppButton(
                     key: const Key('home_add_button'),
                     label: '+ Add',
@@ -82,7 +82,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ]
             : null,
       ),
-      body: SafeArea(child: _buildBody(score: score, issueCount: issueCount)),
+      body: SafeArea(
+        child: _buildBody(score: score, issueCount: issueCount),
+      ),
     );
   }
 
@@ -152,44 +154,38 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                 ),
                 SizedBox(height: 2),
-                  Text(
-                    'Checks run once accounts are saved',
-                    style: TextStyle(fontSize: 12.5, color: AppColors.inkMuted),
+                Text(
+                  'Checks run once accounts are saved',
+                  style: TextStyle(fontSize: 12.5, color: AppColors.inkMuted),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'No accounts',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Store passwords and 2FA offline',
+                    style: TextStyle(fontSize: 13.5, color: AppColors.inkMuted),
+                  ),
+                  const SizedBox(height: 18),
+                  AppButton(
+                    label: 'Add your first account',
+                    onPressed: widget.onAddAccount,
                   ),
                 ],
               ),
             ),
-            Expanded(
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'No accounts',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Store passwords and 2FA offline',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        color: AppColors.inkMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    AppButton(
-                      label: 'Add your first account',
-                      onPressed: widget.onAddAccount,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
+      ),
     );
   }
 

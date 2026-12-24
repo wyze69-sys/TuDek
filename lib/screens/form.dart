@@ -1,6 +1,3 @@
-// FILE: form.dart
-// PURPOSE: Add / Edit account screen with inline validation and password generator.
-
 import 'package:flutter/material.dart';
 
 import '../model/account.dart';
@@ -250,7 +247,10 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
                 widget.isEditing
                     ? 'Change on the website first, then save changes here.'
                     : 'You can set up 2FA after saving.',
-                style: const TextStyle(fontSize: 12.5, color: AppColors.inkMuted),
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.inkMuted,
+                ),
               ),
               const SizedBox(height: 20),
               AppButton(

@@ -1,6 +1,3 @@
-// FILE: health.dart
-// PURPOSE: Vault security health screen showing score, sorted issues, and fixes.
-
 import 'package:flutter/material.dart';
 
 import '../model/account.dart';

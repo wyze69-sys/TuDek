@@ -1,6 +1,3 @@
-// FILE: detail.dart
-// PURPOSE: Account details, live offline TOTP code, 2FA setup dialog, and delete.
-
 import 'package:flutter/material.dart';
 
 import '../model/account.dart';
@@ -84,8 +81,7 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
       context: context,
       title: 'Remove authenticator?',
       accountName: account.title,
-      message:
-          'Removes 2FA code generation from TuDek only. This does not turn off 2FA on the website.\n\nMake sure you have another way to sign in before removing this.',
+      message: 'Removes 2FA code generation from TuDek only. This does not turn off 2FA on the website.\n\nMake sure you have another way to sign in before removing this.',
       confirmLabel: 'Remove authenticator',
     );
     if (!confirmed || !mounted) return;
@@ -135,7 +131,9 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
         final now = widget.nowProvider();
         final String? code = token == null
             ? null
-            : _formatOtp(widget.totpService.generateTotp(token, timestamp: now));
+            : _formatOtp(
+                widget.totpService.generateTotp(token, timestamp: now),
+              );
         final int remainingSecs = token == null
             ? 30
             : widget.totpService.remainingSeconds(
@@ -436,7 +434,6 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
   }
 }
 
-/// Simple dialog to set up 2FA using a sample QR scan or manual Base32 setup key.
 Future<TotpToken?> showSetup2FADialog({
   required BuildContext context,
   required String accountTitle,

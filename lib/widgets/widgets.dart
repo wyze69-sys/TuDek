@@ -1,6 +1,3 @@
-// FILE: app_widgets.dart
-// PURPOSE: Shared monochrome UI widgets built with standard Flutter widgets.
-
 import 'package:flutter/material.dart';
 
 class AppColors {
@@ -18,7 +15,6 @@ class AppColors {
   static const Color ringTrack = Color(0xFFD4D4D4);
 }
 
-/// Primary (filled dark) or secondary/destructive (outlined) button.
 class AppButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -39,7 +35,9 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(4));
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(4),
+    );
 
     final Widget button = isPrimary
         ? ElevatedButton(
@@ -84,7 +82,6 @@ class AppButton extends StatelessWidget {
   }
 }
 
-/// Notice banner shown at the top of a screen after an action.
 class StatusBanner extends StatelessWidget {
   final String message;
   final VoidCallback? onDismiss;
@@ -130,16 +127,11 @@ class StatusBanner extends StatelessWidget {
   }
 }
 
-/// Small tag showing password/2FA status or point deduction.
 class StatusBadge extends StatelessWidget {
   final String label;
   final bool isWarning;
 
-  const StatusBadge({
-    super.key,
-    required this.label,
-    required this.isWarning,
-  });
+  const StatusBadge({super.key, required this.label, required this.isWarning});
 
   @override
   Widget build(BuildContext context) {
@@ -165,7 +157,6 @@ class StatusBadge extends StatelessWidget {
   }
 }
 
-/// Account card displayed on HomeScreen.
 class AccountTile extends StatelessWidget {
   final String title;
   final String usernameOrEmail;
@@ -246,7 +237,6 @@ class AccountTile extends StatelessWidget {
   }
 }
 
-/// Confirmation AlertDialog for destructive actions (Remove 2FA / Delete).
 Future<bool> showConfirmDialog({
   required BuildContext context,
   required String title,
