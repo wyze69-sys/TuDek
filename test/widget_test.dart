@@ -191,7 +191,9 @@ void main() {
     expect(find.text('Save changes'), findsOneWidget);
   });
 
-  testWidgets('AccountDetailScreen toggles password visibility', (tester) async {
+  testWidgets('AccountDetailScreen toggles password visibility', (
+    tester,
+  ) async {
     final account = Account(
       id: 'acc_vis',
       title: 'Campus Wi-Fi',
@@ -277,8 +279,70 @@ void main() {
     await tester.tap(find.byKey(const Key('form_save_button')));
     await tester.pump();
 
-    expect(find.text('Could not save account. Please try again.'), findsOneWidget);
+    expect(
+      find.text('Could not save account. Please try again.'),
+      findsOneWidget,
+    );
     expect(find.text('GitHub'), findsOneWidget);
     expect(find.text('student@cadt.edu.kh'), findsOneWidget);
+  });
+
+  testWidgets('HealthScreen resolves duplicate account titles by ID', (
+    tester,
+  ) async {
+    const securityService = SecurityService();
+    final first = Account(
+      id: 'acc_a',
+      title: 'Gmail',
+      usernameOrEmail: 'first@cadt.edu.kh',
+      password: 'vK9#mP2\$xL8!qR4@',
+      passwordUpdatedAt: fixedNow,
+      totpToken: TotpToken(
+        issuer: 'Gmail',
+        accountName: 'first@cadt.edu.kh',
+        secretKeyBase32: 'JBSWY3DPEHPK3PXP',
+      ),
+    );
+    final second = Account(
+      id: 'acc_b',
+      title: 'Gmail',
+      usernameOrEmail: 'second@cadt.edu.kh',
+      password: 'password',
+      passwordUpdatedAt: fixedNow,
+      totpToken: TotpToken(
+        issuer: 'Gmail',
+        accountName: 'second@cadt.edu.kh',
+        secretKeyBase32: 'JBSWY3DPEHPK3PXP',
+      ),
+    );
+    final vault = Vault(accounts: [first, second]);
+    final report = securityService.auditVault(vault, now: fixedNow);
+    expect(report.findings.single.affectedAccountIds, ['acc_b']);
+
+    String? requestedId;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HealthScreen(
+          revision: ValueNotifier<int>(0),
+          getAuditReport: () => report,
+          getAccountById: (id) {
+            requestedId = id;
+            return vault.findById(id);
+          },
+          securityService: securityService,
+          totpService: const TotpService(),
+          nowProvider: () => fixedNow,
+          onSaveAccount: (_, {required isNew}) async => true,
+          onAttachAuthenticator: (_, _) async => true,
+          onCopySensitive: (_) {},
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Update saved password'));
+    await tester.pumpAndSettle();
+
+    expect(requestedId, 'acc_b');
+    expect(find.text('second@cadt.edu.kh'), findsOneWidget);
   });
 }
