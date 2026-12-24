@@ -14,3 +14,10 @@ Offline Password Vault & Built-In 2FA Authenticator built with Flutter.
 - `lib/data/` — `VaultRepository` (encrypted local storage + in-memory)
 - `lib/screens/` — `home.dart`, `form.dart`, `detail.dart`, `health.dart`
 - `lib/widgets/` — `widgets.dart`
+
+## Run & Test
+```bash
+flutter pub get
+flutter analyze
+flutter test
+```
