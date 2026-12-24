@@ -164,4 +164,30 @@ void main() {
     expect(find.text('Update saved password'), findsOneWidget);
     expect(find.text('Set up 2FA'), findsOneWidget);
   });
+
+  testWidgets('AccountFormScreen shows Edit account title when editing', (
+    tester,
+  ) async {
+    final existing = Account(
+      id: 'acc_edit',
+      title: 'CADT Portal',
+      usernameOrEmail: 'student@cadt.edu.kh',
+      password: 'vK9#mP2\$xL8!qR4@',
+      passwordUpdatedAt: fixedNow,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AccountFormScreen(
+          initialAccount: existing,
+          securityService: const SecurityService(),
+          nowProvider: () => fixedNow,
+          onSave: (_, {required isNew}) async => true,
+          onCopySensitive: (_) {},
+        ),
+      ),
+    );
+
+    expect(find.text('Edit account'), findsOneWidget);
+    expect(find.text('Save changes'), findsOneWidget);
+  });
 }
