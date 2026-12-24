@@ -72,4 +72,13 @@ void main() {
     expect(without2FA.has2FA, isFalse);
     expect(with2FA.has2FA, isTrue);
   });
+
+  test('TotpToken normalizes lowercase and spaced Base32 secrets', () {
+    final token = TotpToken(
+      issuer: 'GitHub',
+      accountName: 'student@cadt.edu.kh',
+      secretKeyBase32: 'jbsw y3dp-ehpk=3pxp',
+    );
+    expect(token.secretKeyBase32, 'JBSWY3DPEHPK3PXP');
+  });
 }
