@@ -127,10 +127,7 @@ class SecurityService {
     for (final group in accountsByPassword.values) {
       if (group.length < 2) continue;
 
-      final titles = <String>[];
-      for (final account in group) {
-        titles.add(account.title);
-      }
+      final titles = group.map((a) => a.title).toList();
 
       penalty += group.length * reusedPasswordPenalty;
       findings.add(
@@ -138,6 +135,7 @@ class SecurityService {
           type: AuditFindingType.passwordReuse,
           severity: AuditSeverity.critical,
           affectedAccountTitles: titles,
+          affectedAccountIds: group.map((a) => a.id).toList(),
           summary: '${group.length} accounts share the same password.',
         ),
       );
@@ -152,6 +150,7 @@ class SecurityService {
             type: AuditFindingType.weakPassword,
             severity: AuditSeverity.high,
             affectedAccountTitles: [account.title],
+            affectedAccountIds: [account.id],
             summary: '${account.title} has a weak password.',
           ),
         );
@@ -164,6 +163,7 @@ class SecurityService {
             type: AuditFindingType.missingTotp,
             severity: AuditSeverity.medium,
             affectedAccountTitles: [account.title],
+            affectedAccountIds: [account.id],
             summary: '${account.title} does not have 2FA enabled.',
           ),
         );
@@ -177,6 +177,7 @@ class SecurityService {
             type: AuditFindingType.stalePassword,
             severity: AuditSeverity.low,
             affectedAccountTitles: [account.title],
+            affectedAccountIds: [account.id],
             summary: '${account.title} password is older than $staleDays days.',
           ),
         );

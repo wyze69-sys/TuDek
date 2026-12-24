@@ -18,29 +18,16 @@ class Vault {
 
   List<Account> search(String query) {
     final keyword = query.trim().toLowerCase();
-
-    if (keyword.isEmpty) {
-      return accounts;
-    }
-
-    final matches = <Account>[];
-    for (final account in accounts) {
-      final inTitle = account.title.toLowerCase().contains(keyword);
-      final inUser = account.usernameOrEmail.toLowerCase().contains(keyword);
-      if (inTitle || inUser) {
-        matches.add(account);
-      }
-    }
-    return matches;
+    if (keyword.isEmpty) return accounts;
+    return accounts
+        .where(
+          (account) =>
+              account.title.toLowerCase().contains(keyword) ||
+              account.usernameOrEmail.toLowerCase().contains(keyword),
+        )
+        .toList();
   }
 
-  List<Account> get accountsWithout2FA {
-    final result = <Account>[];
-    for (final account in accounts) {
-      if (!account.has2FA) {
-        result.add(account);
-      }
-    }
-    return result;
-  }
+  List<Account> get accountsWithout2FA =>
+      accounts.where((account) => !account.has2FA).toList();
 }

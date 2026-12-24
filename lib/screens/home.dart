@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../model/account.dart';
 import '../model/audit.dart';
+import '../model/vault.dart';
 import '../service/security_service.dart';
 import '../widgets/widgets.dart';
 
@@ -57,9 +58,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
-        backgroundColor: AppColors.header,
-        foregroundColor: AppColors.ink,
-        elevation: 0,
         title: Row(
           children: [
             const Text(
@@ -96,13 +94,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 Padding(
                   padding: const EdgeInsets.only(
                     right: 12,
-                    top: 10,
-                    bottom: 10,
+                    top: 8,
+                    bottom: 8,
                   ),
                   child: AppButton(
                     key: const Key('home_add_button'),
                     label: '+ Add',
-                    height: 36,
+                    height: 40,
                     onPressed: widget.onAddAccount,
                   ),
                 ),
@@ -246,13 +244,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildReadyState({required int? score, required int issueCount}) {
-    final query = _searchController.text.trim().toLowerCase();
-    final filtered = query.isEmpty
-        ? widget.accounts
-        : widget.accounts.where((account) {
-            return account.title.toLowerCase().contains(query) ||
-                account.usernameOrEmail.toLowerCase().contains(query);
-          }).toList();
+    final filtered = Vault(accounts: widget.accounts)
+        .search(_searchController.text);
 
     final issueLabel = issueCount == 1 ? '1 issue' : '$issueCount issues';
 
@@ -312,7 +305,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 key: const Key('home_view_issues_button'),
                 label: 'View issues',
                 isPrimary: false,
-                height: 36,
+                height: 40,
                 onPressed: widget.onOpenHealth,
               ),
             ],

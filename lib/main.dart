@@ -134,7 +134,7 @@ class _TuDekAppState extends State<TuDekApp> {
     return _persistAccounts(next);
   }
 
-  Future<bool> _attachAuthenticator(String accountId, TotpToken token) {
+  Future<bool> _setAuthenticator(String accountId, TotpToken? token) {
     final next = _vault.accounts.map((account) {
       if (account.id != accountId) return account;
       return Account(
@@ -149,19 +149,11 @@ class _TuDekAppState extends State<TuDekApp> {
     return _persistAccounts(next);
   }
 
-  Future<bool> _removeAuthenticator(String accountId) {
-    final next = _vault.accounts.map((account) {
-      if (account.id != accountId) return account;
-      return Account(
-        id: account.id,
-        title: account.title,
-        usernameOrEmail: account.usernameOrEmail,
-        password: account.password,
-        passwordUpdatedAt: account.passwordUpdatedAt,
-      );
-    }).toList();
-    return _persistAccounts(next);
-  }
+  Future<bool> _attachAuthenticator(String accountId, TotpToken token) =>
+      _setAuthenticator(accountId, token);
+
+  Future<bool> _removeAuthenticator(String accountId) =>
+      _setAuthenticator(accountId, null);
 
   Future<bool> _deleteAccount(String accountId) {
     final next = _vault.accounts.where((a) => a.id != accountId).toList();
@@ -178,13 +170,6 @@ class _TuDekAppState extends State<TuDekApp> {
         await Clipboard.setData(const ClipboardData(text: ''));
       }
     });
-  }
-
-  Account? _findAccountByTitle(String title) {
-    for (final account in _vault.accounts) {
-      if (account.title == title) return account;
-    }
-    return null;
   }
 
   SecurityAuditReport get _currentAuditReport =>
@@ -218,7 +203,7 @@ class _TuDekAppState extends State<TuDekApp> {
         builder: (_) => HealthScreen(
           revision: _revision,
           getAuditReport: () => _currentAuditReport,
-          getAccountByTitle: _findAccountByTitle,
+          getAccountById: (id) => _vault.findById(id),
           securityService: _securityService,
           totpService: _totpService,
           nowProvider: _now,

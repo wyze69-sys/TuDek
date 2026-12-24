@@ -38,6 +38,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
   String? _titleError;
   String? _usernameError;
   String? _passwordError;
+  String? _saveError;
 
   @override
   void initState() {
@@ -109,10 +110,18 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
           : initial.passwordUpdatedAt,
     );
 
-    setState(() => _isSaving = true);
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+    });
     final saved = await widget.onSave(account, isNew: initial == null);
     if (!mounted) return;
-    setState(() => _isSaving = false);
+    setState(() {
+      _isSaving = false;
+      if (!saved) {
+        _saveError = 'Could not save account. Please try again.';
+      }
+    });
     if (saved) {
       Navigator.of(context).pop(account);
     }
@@ -128,9 +137,6 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
-        backgroundColor: AppColors.header,
-        foregroundColor: AppColors.ink,
-        elevation: 0,
         title: Text(
           widget.isEditing ? 'Edit account' : 'Add account',
           style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700),
@@ -230,7 +236,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
                       key: const Key('form_copy_password_button'),
                       label: _copiedFeedback ? '✓ Copied' : 'Copy password',
                       isPrimary: false,
-                      height: 36,
+                      height: 40,
                       onPressed: () {
                         widget.onCopySensitive(_passwordController.text);
                         setState(() => _copiedFeedback = true);
@@ -250,6 +256,17 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
                 ),
               ),
               const SizedBox(height: 20),
+              if (_saveError != null) ...[
+                Text(
+                  _saveError!,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.dotAlert,
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
               AppButton(
                 key: const Key('form_save_button'),
                 label: widget.isEditing ? 'Save changes' : 'Save account',

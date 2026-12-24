@@ -5,12 +5,10 @@ class AppColors {
   static const Color header = Color(0xFFFFFFFF);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color surfaceTint = Color(0xFFF6F6F6);
-  static const Color surfaceMuted = Color(0xFFEDEDED);
   static const Color primary = Color(0xFF111111);
   static const Color ink = Color(0xFF111111);
   static const Color inkSecondary = Color(0xFF525252);
-  static const Color inkMuted = Color(0xFF737373);
-  static const Color border = Color(0xFF111111);
+  static const Color inkMuted = Color(0xFF595959);
   static const Color borderLight = Color(0xFFE5E5E5);
   static const Color ringTrack = Color(0xFFE5E5E5);
   static const Color dotActive = Color(0xFF16A34A);
@@ -32,7 +30,7 @@ class AppButton extends StatelessWidget {
     this.isPrimary = true,
     this.isDestructive = false,
     this.fullWidth = false,
-    this.height = 44,
+    this.height = 48,
   });
 
   @override
@@ -78,7 +76,8 @@ class AppButton extends StatelessWidget {
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              minimumSize: Size(0, height),
+              minimumSize: Size(44, height),
+              tapTargetSize: MaterialTapTargetSize.padded,
               shape: shape,
             ),
             child: content,
@@ -93,7 +92,8 @@ class AppButton extends StatelessWidget {
                 width: isDestructive ? 1.5 : 1.2,
               ),
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              minimumSize: Size(0, height),
+              minimumSize: Size(44, height),
+              tapTargetSize: MaterialTapTargetSize.padded,
               shape: shape,
             ),
             child: content,
@@ -143,7 +143,7 @@ class StatusBanner extends StatelessWidget {
             IconButton(
               tooltip: 'Dismiss',
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               iconSize: 16,
               icon: const Icon(Icons.close, color: AppColors.ink),
               onPressed: onDismiss,

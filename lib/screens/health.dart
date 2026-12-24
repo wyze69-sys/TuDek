@@ -12,7 +12,7 @@ import 'form.dart';
 class HealthScreen extends StatefulWidget {
   final Listenable revision;
   final SecurityAuditReport Function() getAuditReport;
-  final Account? Function(String title) getAccountByTitle;
+  final Account? Function(String id) getAccountById;
   final SecurityService securityService;
   final TotpService totpService;
   final DateTime Function() nowProvider;
@@ -26,7 +26,7 @@ class HealthScreen extends StatefulWidget {
     super.key,
     required this.revision,
     required this.getAuditReport,
-    required this.getAccountByTitle,
+    required this.getAccountById,
     required this.securityService,
     required this.totpService,
     required this.nowProvider,
@@ -66,8 +66,8 @@ class _HealthScreenState extends State<HealthScreen> {
   }
 
   Future<void> _handleFixFinding(AuditFinding finding) async {
-    final firstTitle = finding.affectedAccountTitles.first;
-    final account = widget.getAccountByTitle(firstTitle);
+    if (finding.affectedAccountIds.isEmpty) return;
+    final account = widget.getAccountById(finding.affectedAccountIds.first);
     if (account == null || !mounted) return;
 
     if (finding.type == AuditFindingType.missingTotp) {
@@ -97,7 +97,12 @@ class _HealthScreenState extends State<HealthScreen> {
       ),
     );
     if (updated != null && mounted) {
-      setState(() => _banner = 'Password updated — ${updated.title}');
+      final changedPassword = updated.password != account.password;
+      setState(
+        () => _banner = changedPassword
+            ? 'Password updated — ${updated.title}'
+            : 'Account updated — ${updated.title}',
+      );
     }
   }
 
@@ -117,9 +122,6 @@ class _HealthScreenState extends State<HealthScreen> {
         return Scaffold(
           backgroundColor: AppColors.bg,
           appBar: AppBar(
-            backgroundColor: AppColors.header,
-            foregroundColor: AppColors.ink,
-            elevation: 0,
             title: const Text(
               'Vault health',
               style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700),

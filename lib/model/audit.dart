@@ -11,14 +11,17 @@ class AuditFinding {
   final AuditFindingType type;
   final AuditSeverity severity;
   final List<String> affectedAccountTitles;
+  final List<String> affectedAccountIds;
   final String summary;
 
   AuditFinding({
     required this.type,
     required this.severity,
     required List<String> affectedAccountTitles,
+    List<String> affectedAccountIds = const [],
     required this.summary,
-  }) : affectedAccountTitles = List.unmodifiable(affectedAccountTitles) {
+  }) : affectedAccountTitles = List.unmodifiable(affectedAccountTitles),
+       affectedAccountIds = List.unmodifiable(affectedAccountIds) {
     if (this.affectedAccountTitles.isEmpty || summary.trim().isEmpty) {
       throw ArgumentError(
         'Audit finding needs at least one account and a summary.',

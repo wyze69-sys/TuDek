@@ -41,15 +41,11 @@ class TotpService {
       value >>= 8;
     }
 
-    final Hash hash;
-    switch (algorithm) {
-      case TotpAlgorithm.sha1:
-        hash = sha1;
-      case TotpAlgorithm.sha256:
-        hash = sha256;
-      case TotpAlgorithm.sha512:
-        hash = sha512;
-    }
+    final hash = switch (algorithm) {
+      TotpAlgorithm.sha1 => sha1,
+      TotpAlgorithm.sha256 => sha256,
+      TotpAlgorithm.sha512 => sha512,
+    };
 
     final mac = Hmac(hash, secretBytes).convert(counterBytes).bytes;
 

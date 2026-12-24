@@ -149,7 +149,7 @@ void main() {
         home: HealthScreen(
           revision: ValueNotifier<int>(0),
           getAuditReport: () => report,
-          getAccountByTitle: (_) => vault.accounts.first,
+          getAccountById: (_) => vault.accounts.first,
           securityService: securityService,
           totpService: const TotpService(),
           nowProvider: () => fixedNow,
@@ -236,7 +236,7 @@ void main() {
         home: HealthScreen(
           revision: ValueNotifier<int>(0),
           getAuditReport: () => report,
-          getAccountByTitle: (_) => null,
+          getAccountById: (_) => null,
           securityService: securityService,
           totpService: const TotpService(),
           nowProvider: () => fixedNow,

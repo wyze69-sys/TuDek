@@ -43,9 +43,16 @@ class AccountDetailScreen extends StatefulWidget {
 class _AccountDetailScreenState extends State<AccountDetailScreen> {
   String? _banner;
   bool _showPassword = false;
-  bool _usernameCopied = false;
-  bool _passwordCopied = false;
-  bool _codeCopied = false;
+  String? _copiedField;
+  String? _copiedCode;
+
+  void _copy(String field, String value, {String? code}) {
+    widget.onCopySensitive(value);
+    setState(() {
+      _copiedField = field;
+      _copiedCode = field == 'code' ? code : null;
+    });
+  }
 
   @override
   void initState() {
@@ -71,7 +78,8 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
     if (ok && mounted) {
       setState(() {
         _banner = 'Authenticator added to TuDek';
-        _codeCopied = false;
+        _copiedField = null;
+        _copiedCode = null;
       });
     }
   }
@@ -89,7 +97,8 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
     if (ok && mounted) {
       setState(() {
         _banner = 'Authenticator removed from TuDek';
-        _codeCopied = false;
+        _copiedField = null;
+        _copiedCode = null;
       });
     }
   }
@@ -144,9 +153,6 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
         return Scaffold(
           backgroundColor: AppColors.bg,
           appBar: AppBar(
-            backgroundColor: AppColors.header,
-            foregroundColor: AppColors.ink,
-            elevation: 0,
             title: const Text(
               'Account details',
               style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700),
@@ -176,17 +182,12 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
                   value: account.usernameOrEmail,
                   actions: AppButton(
                     key: const Key('detail_copy_username_button'),
-                    label: _usernameCopied ? '✓ Copied' : 'Copy username',
+                    label: _copiedField == 'username'
+                        ? '✓ Copied'
+                        : 'Copy username',
                     isPrimary: false,
-                    height: 36,
-                    onPressed: () {
-                      widget.onCopySensitive(account.usernameOrEmail);
-                      setState(() {
-                        _usernameCopied = true;
-                        _passwordCopied = false;
-                        _codeCopied = false;
-                      });
-                    },
+                    height: 40,
+                    onPressed: () => _copy('username', account.usernameOrEmail),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -200,23 +201,18 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
                         key: const Key('detail_toggle_password_button'),
                         label: _showPassword ? 'Hide' : 'Show',
                         isPrimary: false,
-                        height: 36,
+                        height: 40,
                         onPressed: () =>
                             setState(() => _showPassword = !_showPassword),
                       ),
                       AppButton(
                         key: const Key('detail_copy_password_button'),
-                        label: _passwordCopied ? '✓ Copied' : 'Copy password',
+                        label: _copiedField == 'password'
+                            ? '✓ Copied'
+                            : 'Copy password',
                         isPrimary: false,
-                        height: 36,
-                        onPressed: () {
-                          widget.onCopySensitive(account.password);
-                          setState(() {
-                            _passwordCopied = true;
-                            _usernameCopied = false;
-                            _codeCopied = false;
-                          });
-                        },
+                        height: 40,
+                        onPressed: () => _copy('password', account.password),
                       ),
                     ],
                   ),
@@ -264,7 +260,7 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
                                   ),
                                 ),
                                 Text(
-                                  _codeCopied
+                                  _copiedField == 'code' && _copiedCode == code
                                       ? '✓ Code copied'
                                       : 'Refreshes in ${remainingSecs}s',
                                   style: const TextStyle(
@@ -333,18 +329,14 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
                               key: const Key('detail_copy_code_button'),
                               label: 'Copy code',
                               fullWidth: true,
-                              onPressed: () {
-                                final raw = widget.totpService.generateTotp(
+                              onPressed: () => _copy(
+                                'code',
+                                widget.totpService.generateTotp(
                                   token,
                                   timestamp: now,
-                                );
-                                widget.onCopySensitive(raw);
-                                setState(() {
-                                  _codeCopied = true;
-                                  _usernameCopied = false;
-                                  _passwordCopied = false;
-                                });
-                              },
+                                ),
+                                code: code,
+                              ),
                             ),
                           ],
                         ),
@@ -411,21 +403,12 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
             style: const TextStyle(fontSize: 12, color: AppColors.inkMuted),
           ),
           const SizedBox(height: 4),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              actions,
-            ],
+          Text(
+            value,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           ),
+          const SizedBox(height: 10),
+          Align(alignment: Alignment.centerRight, child: actions),
         ],
       ),
     );
@@ -510,52 +493,61 @@ class _Setup2FADialogState extends State<_Setup2FADialog> {
         'Set up 2FA — ${widget.accountTitle}',
         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Enter the setup key from your website\'s 2FA settings, or test with a sample QR.',
-            style: TextStyle(fontSize: 12.5, color: AppColors.inkSecondary),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('setup_key_field'),
-            controller: _keyController,
-            textCapitalization: TextCapitalization.characters,
-            decoration: InputDecoration(
-              labelText: 'Setup key (Base32)',
-              hintText: 'JBSW Y3DP EHPK 3PXP',
-              errorText: _error,
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Enter the setup key from your website\'s 2FA settings, or test with a demo setup key.',
+              style: TextStyle(fontSize: 12.5, color: AppColors.inkSecondary),
             ),
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
-          ),
-          const SizedBox(height: 10),
-          AppButton(
-            key: const Key('setup_2fa_sample_qr_button'),
-            label: 'Use sample QR code',
-            isPrimary: false,
-            fullWidth: true,
-            height: 38,
-            onPressed: _useSampleQr,
-          ),
-        ],
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('setup_key_field'),
+              controller: _keyController,
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(
+                labelText: 'Setup key (Base32)',
+                hintText: 'JBSW Y3DP EHPK 3PXP',
+                errorText: _error,
+              ),
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+            ),
+            const SizedBox(height: 10),
+            AppButton(
+              key: const Key('setup_2fa_sample_qr_button'),
+              label: 'Use demo setup key',
+              isPrimary: false,
+              fullWidth: true,
+              height: 44,
+              onPressed: _useSampleQr,
+            ),
+          ],
+        ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(
-          key: const Key('setup_2fa_add_manual_button'),
-          onPressed: _addManualKey,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
-          ),
-          child: const Text('Add authenticator'),
+        Row(
+          children: [
+            Expanded(
+              child: AppButton(
+                label: 'Cancel',
+                isPrimary: false,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: AppButton(
+                key: const Key('setup_2fa_add_manual_button'),
+                label: 'Add authenticator',
+                isPrimary: true,
+                onPressed: _addManualKey,
+              ),
+            ),
+          ],
         ),
       ],
     );
