@@ -128,4 +128,18 @@ void main() {
       expect(recovered.accounts.single.title, 'Account One');
     },
   );
+
+  test(
+    'EncryptedLocalVaultRepository returns empty vault on fresh directory',
+    () async {
+      final tempDir = await Directory.systemTemp.createTemp(
+        'tudek_empty_test_',
+      );
+      addTearDown(() => tempDir.delete(recursive: true));
+
+      final repo = EncryptedLocalVaultRepository(storageDir: tempDir);
+      final vault = await repo.loadVault();
+      expect(vault.isEmpty, isTrue);
+    },
+  );
 }
