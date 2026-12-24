@@ -77,4 +77,15 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('remainingSeconds returns 30 at :00 and 1 at :59', () {
+    expect(
+      service.remainingSeconds(30, timestamp: DateTime.utc(2026, 3, 1, 0, 0, 0)),
+      30,
+    );
+    expect(
+      service.remainingSeconds(30, timestamp: DateTime.utc(2026, 3, 1, 0, 0, 59)),
+      1,
+    );
+  });
 }
