@@ -18,12 +18,7 @@ class Vault {
     final keyword = query.trim().toLowerCase();
     if (keyword.isEmpty) return accounts;
     return accounts
-        .where(
-          (account) =>
-              account.title.toLowerCase().contains(keyword) ||
-              account.usernameOrEmail.toLowerCase().contains(keyword),
-        )
-        .toList();
+        .where((account) => account.title.toLowerCase().contains(keyword) || account.usernameOrEmail.toLowerCase().contains(keyword),).toList();
   }
 
   List<Account> get accountsWithout2FA =>

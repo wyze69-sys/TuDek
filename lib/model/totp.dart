@@ -1,7 +1,4 @@
-enum TotpAlgorithm {
-  sha1,
-  sha256,
-  sha512;
+enum TotpAlgorithm { sha1, sha256, sha512;
 
   static TotpAlgorithm fromString(String raw) =>
       switch (raw.trim().toUpperCase().replaceAll('-', '')) {

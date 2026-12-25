@@ -1,9 +1,4 @@
-enum AuditFindingType {
-  passwordReuse,
-  weakPassword,
-  missingTotp,
-  stalePassword,
-}
+enum AuditFindingType { passwordReuse, weakPassword, missingTotp, stalePassword }
 
 enum AuditSeverity { critical, high, medium, low }
 

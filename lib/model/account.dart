@@ -1,12 +1,13 @@
 import 'totp.dart';
 
 class Account {
-  final String id;
-  final String title;
-  final String usernameOrEmail;
-  final String password;
-  final TotpToken? totpToken;
-  final DateTime passwordUpdatedAt;
+  // PART 1: Immutable fields stored for every saved login
+  final String id; // Unique identifier used by Vault.findById(id)
+  final String title; // Display name shown in the vault list (e.g. "CADT Student Portal")
+  final String usernameOrEmail; // Login identifier (e.g. "student@cadt.edu.kh")
+  final String password; // Secret login password (checked by SecurityService)
+  final TotpToken? totpToken; // Optional 2FA token (null = no 2FA enabled)
+  final DateTime passwordUpdatedAt; // Timestamp used to detect passwords older than 180 days
 
   Account({
     required this.id,
@@ -16,9 +17,7 @@ class Account {
     this.totpToken,
     required this.passwordUpdatedAt,
   }) {
-    if (id.trim().isEmpty ||
-        title.trim().isEmpty ||
-        usernameOrEmail.trim().isEmpty) {
+    if (id.trim().isEmpty || title.trim().isEmpty || usernameOrEmail.trim().isEmpty) {
       throw ArgumentError('Account id, title, and username cannot be empty.');
     }
 
