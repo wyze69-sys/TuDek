@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import '../model/account.dart';
 import '../model/totp.dart';
 import '../service/totp_service.dart';

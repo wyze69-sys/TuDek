@@ -1,6 +1,6 @@
 enum AuditFindingType { passwordReuse, weakPassword, missingTotp, stalePassword }
 
-enum AuditSeverity { critical, high, medium, low }
+enum AuditSeverity { critical, high, medium, low } //reuse , weak , no 2fa ,old password
 
 class AuditFinding {
   final AuditFindingType type;
