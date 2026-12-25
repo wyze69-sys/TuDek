@@ -45,8 +45,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
     super.initState();
     final initial = widget.initialAccount;
     _titleController = TextEditingController(text: initial?.title ?? '');
-    _usernameController = TextEditingController(
-      text: initial?.usernameOrEmail ?? '',
+    _usernameController = TextEditingController(text: initial?.usernameOrEmail ?? '',
     );
     _passwordController = TextEditingController(text: initial?.password ?? '');
   }
